@@ -57,9 +57,9 @@
       <a class="brand" href="#" aria-label="Snappy Baby home"><span class="brand-name">snappy<span> baby</span></span></a>
       <span class="session-label">YOUR LITTLE PHOTO STUDIO</span>
       <div class="top-right">
-        <button class="icon-btn faq-button" id="faqButton" type="button" aria-label="Frequently asked questions" title="Frequently asked questions">FAQ</button>
-        <button class="icon-btn" id="themeMode" aria-label="Toggle dark mode" title="Toggle dark mode"><svg id="modeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.5 8.5 0 1 0 20.2 15.4Z"/></svg></button>
-        <button class="icon-btn" id="settingsFocus" aria-label="Focus session settings" title="Session settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1A1.7 1.7 0 0 0 4.2 12H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg></button>
+        <button class="icon-btn faq-button" id="faqButton" type="button" aria-label="Frequently asked questions" title="Frequently asked questions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.45 2.45 0 1 1 4.18 1.74c-1.1 1.1-1.78 1.42-1.78 3.01M12 17.5h.01"/></svg></button>
+        <button class="icon-btn" id="themeMode" aria-label="Toggle dark mode" title="Toggle dark mode"><svg id="modeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.5 8.5 0 1 0 20.2 15.4Z"/></svg></button>
+        <button class="icon-btn" id="settingsFocus" aria-label="Focus session settings" title="Session settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1A1.7 1.7 0 0 0 4.2 12H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg></button>
       </div>
     </header>
     <nav class="booth-stepper" id="boothStepper" aria-label="Photobooth progress">
@@ -104,8 +104,17 @@
           <div class="camera-view" id="cameraView">
             <div class="scene-fallback" id="fallback"><div class="scene-wall"></div><div class="scene-person"><div class="scene-body"></div><div class="scene-neck"></div><div class="scene-head"></div><div class="scene-hair"></div></div><span class="scene-flower one">✿</span><span class="scene-flower two">✿</span></div>
             <video id="camera" autoplay playsinline muted class="hidden"></video>
-            <div class="view-top"><span class="live-pill"><i class="live-dot"></i><span id="cameraStatus">STUDIO VIEW</span></span><div class="view-actions"><button class="glass-btn" id="suggestPose" title="Suggest a pose" aria-label="Suggest a pose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3.5 13.7 9l5.3 1.7-5.3 1.7L12 18l-1.7-5.6L5 10.7 10.3 9 12 3.5Z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></svg></button><button class="glass-btn" id="switchCamera" title="Switch camera" aria-label="Switch camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.4-3"/></svg></button></div></div>
-            <div class="view-bottom"><span class="pose-tip" id="poseTip"><span class="pose-tip-sparkle" aria-hidden="true">✦</span><span class="pose-tip-label">POSE COACH</span><span id="poseTipText">Smile naturally</span></span></div><div class="countdown" id="countdown" aria-live="assertive"><span class="countdown-number">3</span></div><div class="flash" id="flash"></div>
+            <div class="viewfinder-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="viewfinder-guide" id="viewfinderGuide" aria-hidden="true"></div>
+            <div class="view-top"><span class="live-pill"><i class="live-dot"></i><span id="cameraStatus">STUDIO VIEW</span></span><span class="shot-count-label" id="shotCountLabel">4 shots · 3s</span></div>
+            <span class="pose-tip" id="poseTip"><span class="pose-tip-sparkle" aria-hidden="true">✦</span><span class="pose-tip-label">POSE COACH</span><span id="poseTipText" aria-live="polite">Smile naturally</span></span>
+            <div class="light-hint hidden" id="lightHint" role="status"><span>Face a window or lamp for a brighter strip</span><button type="button" id="dismissLightHint" aria-label="Dismiss lighting hint">×</button></div>
+            <div class="camera-overlay-controls" aria-label="Camera controls">
+              <button class="camera-overlay-button" id="flashToggle" type="button" aria-pressed="true" aria-label="Flash on" title="Toggle flash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-13h-7l1-7Z"/></svg></button>
+              <button class="camera-overlay-button" id="guideToggle" type="button" aria-pressed="false" aria-label="Show framing guide" title="Toggle framing guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3.5 13.7 9l5.3 1.7-5.3 1.7L12 18l-1.7-5.6L5 10.7 10.3 9 12 3.5Z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></svg></button>
+              <button class="camera-overlay-button" id="shotSoundToggle" type="button" aria-pressed="false" aria-label="Sound off" title="Toggle sounds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5ZM15 9.5a4 4 0 0 1 0 5m3-8a8 8 0 0 1 0 11"/></svg></button>
+              <button class="camera-overlay-button" id="switchCamera" type="button" aria-label="Flip camera" title="Flip camera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.4-3"/></svg></button>
+            </div>
+            <div class="countdown" id="countdown" aria-live="polite"><span class="countdown-number">3</span></div><div class="flash" id="flash"></div>
           </div>
           <div class="camera-under"><div class="progress-row"><span class="progress-text" id="progressText">Ready when you are</span><span class="progress-track"><span class="progress-fill" id="progressFill"></span></span></div><div class="capture-row"><div class="capture-side"><b>3 sec</b>countdown</div><button class="shutter" id="shutter" aria-label="Start photo session"></button><div class="capture-side"><b>4 photos</b>2 sec apart</div></div><p class="status" id="status" aria-live="polite"></p></div>
         </div>
@@ -137,7 +146,25 @@
     </main>
     <footer class="footer"><span class="footer-brand">SEOUL-STYLE SELF PHOTO STUDIO</span><span>Snappy Baby Studio · 01</span></footer>
   </div>
-  <div class="modal-wrap" id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewTitle"><div class="preview-card"><div class="preview-header"><div><h2 id="previewTitle">Your little keepsake</h2><p>Take a peek. Make it yours.</p></div><button class="icon-btn" id="closePreview" aria-label="Close preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="preview-content"><div class="strip-stage"><canvas id="stripCanvas" class="strip-canvas" aria-label="Photo strip preview"></canvas></div><div class="preview-options"><div><div class="option-label">CURRENT TEMPLATE</div><div class="preview-theme-name" id="previewTheme">Classic</div><div class="frame-picker" id="previewThemeChoices"></div></div><div><div class="option-label">A NOTE ON YOUR STRIP</div><input class="custom-input" id="previewCaption" maxlength="30" placeholder="Write a little something…" aria-label="Preview strip text"/></div><div class="date-line"><label class="toggle"><input type="checkbox" id="previewDate" checked/> Date</label><label class="toggle"><input type="checkbox" id="previewTime"/> Time</label><span style="flex:1"></span><span class="option-label" id="datePreview"></span></div><div class="preview-actions"><button class="primary-btn" id="saveStrip">↓ &nbsp; Download photo strip</button><button class="secondary-btn" id="shareStrip">↗ &nbsp; Share your strip</button><button class="secondary-btn" id="retake">↺ &nbsp; Retake photos</button><button class="secondary-btn" id="newStrip">＋ &nbsp; Create a new strip</button></div><p class="tiny-note">A little memory, ready to go wherever you do.</p></div></div></div></div>
+  <div class="modal-wrap" id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+    <div class="preview-card">
+      <div class="preview-header">
+        <div><h2 id="previewTitle">Your little keepsake</h2><p>Take a peek. Make it yours.</p></div>
+        <button class="icon-btn" id="closePreview" aria-label="Close preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="preview-content">
+        <div class="strip-stage"><canvas id="stripCanvas" class="strip-canvas" aria-label="Photo strip preview"></canvas></div>
+        <div class="preview-options">
+          <div><div class="option-label">CURRENT TEMPLATE</div><div class="preview-theme-name" id="previewTheme">Classic</div><div class="frame-picker" id="previewThemeChoices"></div></div>
+          <div class="preview-retakes"><div class="option-label">YOUR PHOTOS · SELECT ONE TO RETAKE</div><div class="shot-dots preview-shot-dots" id="previewShotDots" aria-label="Retake an individual photo"></div></div>
+          <div><div class="option-label">A NOTE ON YOUR STRIP</div><input class="custom-input" id="previewCaption" maxlength="30" placeholder="Write a little something…" aria-label="Preview strip text"/></div>
+          <div class="date-line"><label class="toggle"><input type="checkbox" id="previewDate" checked/> Date</label><label class="toggle"><input type="checkbox" id="previewTime"/> Time</label><span style="flex:1"></span><span class="option-label" id="datePreview"></span></div>
+          <div class="preview-actions"><button class="primary-btn" id="saveStrip">↓ &nbsp; Download photo strip</button><button class="secondary-btn" id="shareStrip">↗ &nbsp; Share your strip</button><button class="secondary-btn" id="retake">↺ &nbsp; Retake photos</button><button class="secondary-btn" id="newStrip">＋ &nbsp; Create a new strip</button></div>
+          <p class="tiny-note">A little memory, ready to go wherever you do.</p>
+        </div>
+      </div>
+    </div>
+  </div>
   <div class="print-theater" id="printTheater" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="printTitle">
     <div class="print-theater-inner">
       <div class="print-title">

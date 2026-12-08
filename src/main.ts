@@ -33,7 +33,7 @@ function errorName(error: unknown): string | undefined {
   function $(selector:'#camera',root?:ParentNode):HTMLVideoElement;
   function $(selector:'#stripCanvas',root?:ParentNode):HTMLCanvasElement;
   function $(selector:'#printPhoto',root?:ParentNode):HTMLImageElement;
-  function $(selector:'#shutter'|'#switchCamera'|'#timerControl'|'#flashToggle'|'#beginBooth'|'#settingsFocus'|'#suggestPose'|'#themeMode'|'#faqButton'|'#closeFaq'|'#welcomeLens'|'#retryCamera'|'#backHome'|'#closePreview'|'#saveStrip'|'#shareStrip'|'#retake'|'#newStrip'|'#printSave'|'#printShare'|'#printCustomize'|'#printTakeAnother',root?:ParentNode):HTMLButtonElement;
+  function $(selector:'#shutter'|'#switchCamera'|'#flashToggle'|'#beginBooth'|'#settingsFocus'|'#themeMode'|'#faqButton'|'#closeFaq'|'#welcomeLens'|'#retryCamera'|'#backHome'|'#closePreview'|'#saveStrip'|'#shareStrip'|'#retake'|'#newStrip'|'#printSave'|'#printShare'|'#printCustomize'|'#printTakeAnother',root?:ParentNode):HTMLButtonElement;
   function $(selector:'#caption'|'#previewCaption'|'#captionTextColor'|'#dateTimeTextColor'|'#showDate'|'#showTime'|'#previewDate'|'#previewTime',root?:ParentNode):HTMLInputElement;
   function $(selector:'#photoCountSelect'|'#shotIntervalSelect',root?:ParentNode):HTMLSelectElement;
   function $<T extends Element=HTMLElement>(selector:string,root?:ParentNode):T;
@@ -53,7 +53,7 @@ function errorName(error: unknown): string | undefined {
     return closest;
   };
   const video=$<HTMLVideoElement>('#camera'),fallback=$('#fallback'), shutter=$<HTMLButtonElement>('#shutter'), countdown=$('#countdown .countdown-number'),countdownOverlay=$('#countdown');
-  let stream:MediaStream|null=null,facing:CameraFacing='user',busy=false,photos:string[]=[],stickers:Sticker[]=[],selectedTheme:ThemeName='classic',selectedFilter:Filter='bw',selectedLayout:LayoutName='strip',countdownSeconds=3,photoCount=4,shotInterval=2,flashEnabled=true,designStyle:DesignStyle='none',capturedAt=new Date(),audioContext:AudioContext|null=null,draggedSticker=-1,customCaptionColor=false,customDateTimeColor=false,currentStep:BoothStep='setup';
+  let stream:MediaStream|null=null,facing:CameraFacing='user',busy=false,photos:string[]=[],stickers:Sticker[]=[],selectedTheme:ThemeName='classic',selectedFilter:Filter='bw',selectedLayout:LayoutName='strip',countdownSeconds=3,photoCount=4,shotInterval=2,flashEnabled=true,soundEnabled=false,guideEnabled=false,lightHintDismissed=false,designStyle:DesignStyle='none',capturedAt=new Date(),audioContext:AudioContext|null=null,draggedSticker=-1,customCaptionColor=false,customDateTimeColor=false,currentStep:BoothStep='setup';
   const stepper=$<HTMLElement>('#boothStepper');
   const stepItems=Array.from(stepper.querySelectorAll<HTMLLIElement>('.stepper-step')).map(item=>{
     const step=item.dataset.step;
@@ -71,8 +71,8 @@ function errorName(error: unknown): string | undefined {
       item.classList.toggle('is-complete',complete);
       item.classList.toggle('is-upcoming',index>currentIndex);
       if(current)item.setAttribute('aria-current','step');else item.removeAttribute('aria-current');
-      const canReturnToSetup=step==='setup'&&complete&&!busy&&photos.length===0;
-      button.disabled=!canReturnToSetup;
+        const canReturnToSetup=step==='setup'&&complete&&!busy&&photos.length===0;
+        button.disabled=!canReturnToSetup;
       description.textContent=`Step ${index+1} of ${boothSteps.length}: ${boothStepLabels[step]}, ${current?'current':complete?'completed':'upcoming'}`;
     });
   }
@@ -93,7 +93,7 @@ function errorName(error: unknown): string | undefined {
   stepItems.find(({step})=>step==='setup')?.button.addEventListener('click',()=>{
     if(busy||photos.length||currentStep==='setup')return;
     setCurrentStep('setup');
-    $('#timerControl').focus({preventScroll:true});
+    $<HTMLInputElement>('input[name="studioCountdown"]:checked',homeSettings).focus({preventScroll:true});
   });
   $('#beginBooth').addEventListener('click',()=>setCurrentStep('setup'));
   const themeInfo:Record<string,ThemeInfo>={classic:{name:'Classic',title:'A LITTLE MOMENT',color:'#fffefa',ink:'#48423e',accent:'#d8a69c',decoration:'♡'},pastel:{name:'Pastel',title:'LITTLE MOMENTS',color:'#f6f7fc',ink:'#3d4656',accent:'#aab9dc',decoration:'✦'},birthday:{name:'Birthday',title:'HAPPY BIRTHDAY',color:'#fff5f8',ink:'#624653',accent:'#d68fa9',decoration:'✦'},graduation:{name:'Graduation',title:'THE NEXT CHAPTER',color:'#f7f6fb',ink:'#39394c',accent:'#646488',decoration:'✧'},wedding:{name:'Wedding',title:'TO HAVE & TO HOLD',color:'#fffaf1',ink:'#665947',accent:'#c8ad7d',decoration:'❀'},halloween:{name:'Halloween',title:'SPOOKY LITTLE MOMENTS',color:'#fff5e9',ink:'#573b2d',accent:'#bd7540',decoration:'✦'},christmas:{name:'Christmas',title:'MERRY & BRIGHT',color:'#f1f8f1',ink:'#405a49',accent:'#a35c5c',decoration:'❄'},minimal:{name:'Minimalist',title:'SNAPPY BABY',color:'#fffefa',ink:'#383838',accent:'#bbb8b0',decoration:''},cream:{name:'Cream',title:'SUNDAY IN THE SUN',color:'#fbf3e6',ink:'#514638',accent:'#c7a874',decoration:'✧'},lavender:{name:'Lavender',title:'A SOFT LITTLE DAY',color:'#f5f0fb',ink:'#4f4261',accent:'#ad94ca',decoration:'✦'},sky:{name:'Sky',title:'CLOUD NINE',color:'#eff7fb',ink:'#385363',accent:'#87b7d1',decoration:'☁'},film:{name:'Film',title:'MEMORIES IN FRAME',color:'#f5f0e5',ink:'#443e34',accent:'#9c8055',decoration:'✦'},vintage:{name:'Vintage',title:'THE GOOD OLD DAYS',color:'#f4ead7',ink:'#534438',accent:'#a88557',decoration:'❧'},valentines:{name:"Valentine's",title:'LOVE YOU, ALWAYS',color:'#fff1f3',ink:'#743e50',accent:'#d78a9e',decoration:'♡'}};
@@ -108,7 +108,7 @@ function errorName(error: unknown): string | undefined {
   const layoutPanel=document.createElement('section');layoutPanel.className='layout-panel';layoutPanel.innerHTML='<div class="option-label">PHOTO LAYOUT · TAP TO CHANGE</div><div class="layout-picker"></div>';
   const layoutOptions=[['portrait','▯','Portrait strip'],['strip','▯','Classic strip'],['grid','▦','2 × 2 grid'],['wide','▤','Wide grid'],['film','▥','Film row'],['mosaic','▧','Mosaic']];
   $('.layout-picker',layoutPanel).innerHTML=layoutOptions.map(([id,icon,label])=>`<button type="button" class="layout-choice${id==='strip'?' active':''}" data-layout="${id}"><span>${icon}</span>${label}</button>`).join('');
-  $$<HTMLButtonElement>('.layout-choice',layoutPanel).forEach(b=>{b.type='button';b.setAttribute('aria-pressed',String(b.classList.contains('active')));b.addEventListener('click',()=>{if(isLayoutName(b.dataset.layout))selectedLayout=b.dataset.layout;$$<HTMLButtonElement>('.layout-choice',layoutPanel).forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active))});renderStrip()})});
+  $$<HTMLButtonElement>('.layout-choice',layoutPanel).forEach(b=>{b.type='button';b.setAttribute('aria-pressed',String(b.classList.contains('active')));b.addEventListener('click',()=>{if(isLayoutName(b.dataset.layout))selectedLayout=b.dataset.layout;$$<HTMLButtonElement>('.layout-choice',layoutPanel).forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active))});updateLiveFilter();renderStrip()})});
   const decoratePanel=document.createElement('section');decoratePanel.className='decorate-panel';decoratePanel.innerHTML='<div class="decorate-heading"><span class="option-label">ADD A LITTLE EXTRA</span><button class="clear-stickers" type="button">Clear stickers</button></div><div class="design-picker" aria-label="Decorative design"></div><div class="decorate-heading sticker-heading"><span class="option-label">STICKERS · DRAG TO MOVE</span></div><div class="sticker-picker" aria-label="Add a sticker"></div>';
   const designOptions=[['none','None'],['sparkles','✦ Sparkles'],['hearts','♡ Hearts'],['flowers','✿ Flowers']];
   $('.design-picker',decoratePanel).innerHTML=designOptions.map(([id,label])=>`<button type="button" class="design-choice${id==='none'?' active':''}" data-design="${id}">${label}</button>`).join('');
@@ -122,29 +122,38 @@ function errorName(error: unknown): string | undefined {
   $('.section-title',sectionHeads[2]).textContent='Add your details';$('.section-note',sectionHeads[2]).textContent='A little note for the bottom';
   const oldCaptionPanel=parentOf($<HTMLInputElement>('#previewCaption'));oldCaptionPanel.remove();const savedDatePreview=$('#datePreview'),oldDatePanel=closestOf($<HTMLInputElement>('#previewDate'),'.date-line');oldDatePanel.remove();
   const dateLine=document.createElement('div');dateLine.className='date-line';dateLine.innerHTML='<span class="option-label">DATE ON YOUR STRIP</span>';dateLine.append(savedDatePreview);
-  const themeSummary=parentOf($('#previewTheme')),previewActions=$('.preview-actions'),previewNote=$('.tiny-note'),textColorPanel=document.createElement('div');
+  const themeSummary=parentOf($('#previewTheme')),previewRetakes=$('.preview-retakes',previewOptions),previewActions=$('.preview-actions'),previewNote=$('.tiny-note'),textColorPanel=document.createElement('div');
   textColorPanel.className='text-color-panel';textColorPanel.innerHTML='<label class="text-color-control"><span>Caption color</span><input type="color" id="captionTextColor" value="'+themeInfo[selectedTheme].ink+'" aria-label="Choose caption text color"></label><label class="text-color-control"><span>Date &amp; time color</span><input type="color" id="dateTimeTextColor" value="'+themeInfo[selectedTheme].ink+'" aria-label="Choose date and time text color"></label>';
-  previewOptions.replaceChildren(layoutPanel,sectionHeads[0],themeGrid,themeSummary,sectionHeads[1],filterTray,sectionHeads[2],captionControls,textColorPanel,dateLine,decoratePanel,previewActions,previewNote);
+  previewOptions.replaceChildren(layoutPanel,sectionHeads[0],themeGrid,themeSummary,sectionHeads[1],filterTray,sectionHeads[2],captionControls,textColorPanel,dateLine,decoratePanel,previewRetakes,previewActions,previewNote);
   homeSettings.classList.remove('hidden');$('#cameraScreen').classList.add('camera-only');document.body.classList.add('camera-fit');$('.app-shell').classList.add('camera-fit');homeSettings.classList.add('studio-settings');
-  const panelMarkup='<p class="studio-kicker">YOUR SESSION</p><h2 class="studio-panel-title">Ready when you are</h2><fieldset class="capture-setting countdown-setting"><legend>Countdown</legend><div class="countdown-options"><label><input type="radio" name="studioCountdown" value="0"><span>Off</span></label><label><input type="radio" name="studioCountdown" value="3" checked><span>3 sec</span></label><label><input type="radio" name="studioCountdown" value="5"><span>5 sec</span></label><label><input type="radio" name="studioCountdown" value="10"><span>10 sec</span></label></div></fieldset><div class="studio-selects"><label class="capture-setting">Number of photos<select id="photoCountSelect"><option value="2">2 photos</option><option value="4" selected>4 photos</option></select></label><label class="capture-setting">Time between shots<select id="shotIntervalSelect"><option value="1">1 second</option><option value="2" selected>2 seconds</option><option value="3">3 seconds</option></select></label></div><div class="studio-start-slot"></div><div class="studio-progress"><div class="shot-dots" id="shotDots" role="list" aria-label="Photo progress"></div></div>';
-  homeSettings.innerHTML=panelMarkup;const studioStartSlot=$('.studio-start-slot',homeSettings),studioProgress=$('.studio-progress',homeSettings),progressRow=$('.progress-row'),captureRow=$('.capture-row'),studioStatus=$('.camera-under .status');captureRow.replaceChildren(shutter);studioStartSlot.append(shutter);const captureFinish=document.createElement('div');captureFinish.className='studio-capture-finish';captureFinish.append(studioStartSlot,progressRow,studioProgress,studioStatus);homeSettings.append(captureFinish);$('.camera-under').remove();
-  const quickFrameRow=document.createElement('div');quickFrameRow.className='toolbar-group frame-toolbar';quickFrameRow.innerHTML='<span class="toolbar-label">FRAME</span><button type="button" class="start-template-choice active" data-theme="classic" aria-pressed="true">Classic</button><button type="button" class="start-template-choice" data-theme="minimal" aria-pressed="false">Modern</button><button type="button" class="start-template-choice" data-theme="film" aria-pressed="false">Film</button>';const homeTemplateButtons=$$<HTMLButtonElement>('.start-template-choice',quickFrameRow);const clonedFilterTray=filterTray.cloneNode(true);if(!(clonedFilterTray instanceof HTMLElement))throw new Error('Could not clone filter controls.');const homeFilterTray=clonedFilterTray;homeFilterTray.removeAttribute('id');homeFilterTray.classList.add('start-filter-tray');const favoriteFilters:Filter[]=['original','warm','vintage','golden','bw','soft','rose','lavender'];$$<HTMLButtonElement>('.filter-chip',homeFilterTray).forEach(chip=>{if(!isFilter(chip.dataset.filter)||!favoriteFilters.includes(chip.dataset.filter)){chip.remove();return}chip.type='button';chip.setAttribute('aria-pressed',String(chip.dataset.filter===selectedFilter))});const moodGroup=document.createElement('div');moodGroup.className='toolbar-group mood-toolbar';moodGroup.innerHTML='<span class="toolbar-label">MOOD</span>';moodGroup.append(homeFilterTray);const studioToolbar=document.createElement('section');studioToolbar.className='studio-toolbar';studioToolbar.setAttribute('aria-label','Photo style');studioToolbar.append(quickFrameRow,moodGroup);$('#cameraScreen').insertAdjacentElement('afterend',studioToolbar);
+  homeSettings.innerHTML=`<p class="studio-kicker">YOUR SESSION</p><h2 class="studio-panel-title">Ready when you are</h2><section class="setup-group timing-group" aria-labelledby="timingHeading"><h3 class="setup-group-heading" id="timingHeading">TIMING</h3><fieldset class="capture-setting countdown-setting"><legend><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6m-3 0v3"/></svg>Countdown</legend><div class="countdown-options"><label><input type="radio" name="studioCountdown" value="0"><span>Off</span></label><label><input type="radio" name="studioCountdown" value="3" checked><span>3 sec</span></label><label><input type="radio" name="studioCountdown" value="5"><span>5 sec</span></label><label><input type="radio" name="studioCountdown" value="10"><span>10 sec</span></label></div></fieldset><div class="studio-selects"><label class="capture-setting">Number of photos<select id="photoCountSelect"><option value="2">2 photos</option><option value="4" selected>4 photos</option></select></label><label class="capture-setting">Time between shots<select id="shotIntervalSelect"><option value="1">1 second</option><option value="2" selected>2 seconds</option><option value="3">3 seconds</option></select></label></div></section><section class="setup-group capture-group" aria-labelledby="captureHeading"><h3 class="setup-group-heading" id="captureHeading">CAPTURE</h3><div class="studio-capture-row"><button type="button" class="shutter" id="shutter" aria-label="Start photo session"><span>Start</span></button><div class="capture-summary"><p id="captureSummary">4 photos · 3s countdown · 2s apart</p><p class="capture-shortcut">or press <kbd>Space</kbd></p></div></div><div class="studio-progress"><div class="progress-row"><span class="progress-text" id="progressText" aria-live="polite" aria-atomic="true">Photo 1 of 4</span><span class="shot-progress-dots" id="shotProgressDots" aria-hidden="true"></span></div><div class="shot-dots" id="shotDots" aria-label="Live photo strip preview"></div></div><p class="status" id="status" aria-live="polite"></p></section>`;
+  const studioStatus=$('.camera-under .status'),generatedShutter=$<HTMLButtonElement>('#shutter',homeSettings);
+  generatedShutter.replaceWith(shutter);shutter.innerHTML='<span>Start</span>';$('#status',homeSettings).replaceWith(studioStatus);$('.camera-under').remove();
+  const shortcutNote=document.createElement('p');shortcutNote.className='shortcut-note';shortcutNote.innerHTML='<strong>Shortcuts</strong> <kbd>Space</kbd> start · <kbd>R</kbd> retake last · <kbd>F</kbd> flash · <kbd>←</kbd>/<kbd>→</kbd> mood';$('.studio-capture-row',homeSettings).insertAdjacentElement('afterend',shortcutNote);
+  const quickFrameRow=document.createElement('div');quickFrameRow.className='toolbar-group frame-toolbar';quickFrameRow.innerHTML='<span class="toolbar-label">FRAME</span><button type="button" class="start-template-choice active" data-theme="classic" aria-pressed="true"><span class="frame-chip-swatch classic-swatch" aria-hidden="true"></span>Classic</button><button type="button" class="start-template-choice" data-theme="minimal" aria-pressed="false"><span class="frame-chip-swatch modern-swatch" aria-hidden="true"></span>Modern</button><button type="button" class="start-template-choice" data-theme="film" aria-pressed="false"><span class="frame-chip-swatch film-swatch" aria-hidden="true"></span>Film</button>';const homeTemplateButtons=$$<HTMLButtonElement>('.start-template-choice',quickFrameRow);const clonedFilterTray=filterTray.cloneNode(true);if(!(clonedFilterTray instanceof HTMLElement))throw new Error('Could not clone filter controls.');const homeFilterTray=clonedFilterTray;homeFilterTray.removeAttribute('id');homeFilterTray.classList.add('start-filter-tray');const favoriteFilters:Filter[]=['bw','vintage','warm','soft','rose','lavender','golden','original'];$$<HTMLButtonElement>('.filter-chip',homeFilterTray).forEach(chip=>{if(!isFilter(chip.dataset.filter)||!favoriteFilters.includes(chip.dataset.filter)){chip.remove();return}chip.type='button';chip.setAttribute('aria-pressed',String(chip.dataset.filter===selectedFilter))});const moodGroup=document.createElement('div');moodGroup.className='toolbar-group mood-toolbar';moodGroup.innerHTML='<span class="toolbar-label">MOOD</span>';moodGroup.append(homeFilterTray);const studioToolbar=document.createElement('section');studioToolbar.className='studio-toolbar';studioToolbar.setAttribute('aria-label','Photo style');studioToolbar.append(quickFrameRow,moodGroup);$('#cameraScreen').insertAdjacentElement('afterend',studioToolbar);
+  const trustLine=document.createElement('p');trustLine.className='studio-trust-line';trustLine.innerHTML='Photos stay in your browser unless you choose to download or share them. <a href="#privacyPolicyDialog" id="studioPrivacyLink" aria-haspopup="dialog">Privacy</a>';studioToolbar.insertAdjacentElement('afterend',trustLine);
   const updateMoodFade=():void=>{homeFilterTray.dataset.fadeLeft=String(homeFilterTray.scrollLeft>1);homeFilterTray.dataset.fadeRight=String(homeFilterTray.scrollLeft+homeFilterTray.clientWidth<homeFilterTray.scrollWidth-1)};
   homeFilterTray.addEventListener('scroll',updateMoodFade,{passive:true});window.addEventListener('resize',updateMoodFade,{passive:true});updateMoodFade();
-  const cameraControlRow=document.createElement('div');cameraControlRow.className='camera-controls';cameraControlRow.innerHTML='<button class="camera-control active" id="flashToggle" type="button" aria-pressed="true"><span class="camera-control-icon">✧</span><span>Flash</span></button><button class="camera-control" id="timerControl" type="button"><span class="camera-control-icon">◷</span><span id="timerLabel">Timer · 3s</span></button>';const existingSwitch=$('#switchCamera');cameraControlRow.append(existingSwitch);const cameraShell=$('.camera-shell');cameraShell.append(cameraControlRow);const switchControl=existingSwitch.closest('.view-actions');if(switchControl&&!switchControl.children.length)switchControl.remove();
+  const cameraShell=$('.camera-shell'),cameraView=$<HTMLElement>('#cameraView');
   $$<HTMLButtonElement>('.filter-chip').forEach(button=>{button.type='button';button.setAttribute('aria-pressed',String(button.dataset.filter===selectedFilter))});
   
-  const countdownChoices=$$<HTMLInputElement>('input[name="studioCountdown"]',homeSettings),timerLabel=$('#timerLabel');
-  function setCountdown(seconds:string):void{countdownSeconds=Number(seconds);countdownChoices.forEach(input=>{input.checked=Number(input.value)===countdownSeconds});timerLabel.textContent=countdownSeconds?'Timer · '+countdownSeconds+'s':'Timer · Off';$('#timerControl').setAttribute('aria-label',countdownSeconds?'Timer set to '+countdownSeconds+' seconds. Click to change.':'Timer off. Click to change.')}
+  const countdownChoices=$$<HTMLInputElement>('input[name="studioCountdown"]',homeSettings);
+  function updateSessionSummary():void{$('#captureSummary').textContent=photoCount+' photos · '+(countdownSeconds?countdownSeconds+'s countdown':'no countdown')+' · '+shotInterval+'s apart';$('#shotCountLabel').textContent=photoCount+' shots · '+(countdownSeconds?countdownSeconds+'s':'off')}
+  function setCountdown(seconds:string):void{countdownSeconds=Number(seconds);countdownChoices.forEach(input=>{input.checked=Number(input.value)===countdownSeconds});updateSessionSummary()}
   countdownChoices.forEach(input=>input.addEventListener('change',()=>{if(input.checked)setCountdown(input.value)}));
   const photoCountSelect=$<HTMLSelectElement>('#photoCountSelect'),shotIntervalSelect=$<HTMLSelectElement>('#shotIntervalSelect'),flashToggle=$<HTMLButtonElement>('#flashToggle');
-  photoCountSelect.addEventListener('change',()=>{photoCount=Number(photoCountSelect.value);updateProgress(0)});
-  shotIntervalSelect.addEventListener('change',()=>{shotInterval=Number(shotIntervalSelect.value)});
-  flashToggle.addEventListener('click',()=>{flashEnabled=!flashEnabled;flashToggle.setAttribute('aria-pressed',String(flashEnabled));flashToggle.classList.toggle('active',flashEnabled)});
-  $('#timerControl').addEventListener('click',()=>{const values=[3,5,10,0],index=values.indexOf(countdownSeconds);setCountdown(String(values[(index+1+values.length)%values.length]))});
+  photoCountSelect.addEventListener('change',()=>{photoCount=Number(photoCountSelect.value);updateSessionSummary();updateProgress(0)});
+  shotIntervalSelect.addEventListener('change',()=>{shotInterval=Number(shotIntervalSelect.value);updateSessionSummary()});
+  flashToggle.addEventListener('click',()=>{flashEnabled=!flashEnabled;flashToggle.setAttribute('aria-pressed',String(flashEnabled));flashToggle.setAttribute('aria-label',flashEnabled?'Flash on':'Flash off');cameraView.classList.toggle('flash-enabled',flashEnabled);cameraShell.classList.toggle('flash-enabled',flashEnabled)});
+  const guideToggle=$<HTMLButtonElement>('#guideToggle'),shotSoundToggle=$<HTMLButtonElement>('#shotSoundToggle');
+  guideToggle.addEventListener('click',()=>{guideEnabled=!guideEnabled;guideToggle.setAttribute('aria-pressed',String(guideEnabled));guideToggle.setAttribute('aria-label',guideEnabled?'Hide framing guide':'Show framing guide');cameraView.classList.toggle('show-guide',guideEnabled)});
+  shotSoundToggle.addEventListener('click',()=>{soundEnabled=!soundEnabled;shotSoundToggle.setAttribute('aria-pressed',String(soundEnabled));shotSoundToggle.setAttribute('aria-label',soundEnabled?'Sound on':'Sound off')});
   $('#settingsFocus').addEventListener('click',()=>$<HTMLInputElement>('input[name="studioCountdown"]:checked',homeSettings).focus());
-  setCountdown(String(countdownSeconds));updateProgress(0);
+  setCountdown(String(countdownSeconds));updateProgress(0);cameraView.classList.toggle('flash-enabled',flashEnabled);cameraShell.classList.toggle('flash-enabled',flashEnabled);
   const finePointer=window.matchMedia('(hover:hover) and (pointer:fine)');cameraShell.addEventListener('pointermove',event=>{if(!finePointer.matches)return;const rect=cameraShell.getBoundingClientRect(),x=(event.clientX-rect.left)/rect.width-.5,y=(event.clientY-rect.top)/rect.height-.5;cameraShell.style.setProperty('--tilt-x',(x*2.2)+'deg');cameraShell.style.setProperty('--tilt-y',(-y*2.2)+'deg')});cameraShell.addEventListener('pointerleave',()=>{cameraShell.style.setProperty('--tilt-x','0deg');cameraShell.style.setProperty('--tilt-y','0deg')});
+  function getBasePhotoFilter():string{return selectedLayout==='strip'&&selectedTheme==='classic'?'grayscale(1) contrast(1.12) brightness(.94)':selectedTheme==='midnight'?'contrast(1.08) saturate(1.1) brightness(.92)':'none'}
+  function getCombinedFilter(name:Filter):string{return[getBasePhotoFilter(),filterCss[name]].filter(value=>value!=='none').join(' ')||'none'}
+  function updateLiveFilter():void{video.style.setProperty('--live-filter',getCombinedFilter(selectedFilter))}
   function selectFilter(name:Filter):void{
     selectedFilter=name;
     $$<HTMLButtonElement>('.filter-chip').forEach(button=>{
@@ -152,19 +161,21 @@ function errorName(error: unknown): string | undefined {
       button.classList.toggle('active',active);
       button.setAttribute('aria-pressed',String(active));
     });
+    $('#shotDots').dataset.mood=name;$('#previewShotDots').dataset.mood=name;
     const activeChip=$$<HTMLButtonElement>('.filter-chip',homeFilterTray).find(button=>button.dataset.filter===name);
     if(activeChip){
       const trayRect=homeFilterTray.getBoundingClientRect(),chipRect=activeChip.getBoundingClientRect();
       const scrollDelta=chipRect.left<trayRect.left?chipRect.left-trayRect.left:chipRect.right>trayRect.right?chipRect.right-trayRect.right:0;
       if(scrollDelta)homeFilterTray.scrollBy({left:scrollDelta,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     }
-    video.style.setProperty('--live-filter',filterCss[name]);
+    cameraView.dataset.mood=name;
+    updateLiveFilter();
     if(photos.length)renderStrip();
   }
 
   $$<HTMLButtonElement>('.filter-chip',homeFilterTray).forEach(b=>b.addEventListener('click',()=>{if(isFilter(b.dataset.filter))selectFilter(b.dataset.filter)}));
   homeTemplateButtons.forEach(b=>b.addEventListener('click',()=>{const name=b.dataset.theme;if(!isThemeName(name))return;selectTheme(name);toast(themeInfo[name].name+' selected for your next collage')}));
-  function selectTheme(name:ThemeName):void{selectedTheme=name;themeButtons.forEach(b=>{const active=b.dataset.theme===name;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});homeTemplateButtons.forEach(b=>{const active=b.dataset.theme===name;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});$('#previewTheme').textContent=themeInfo[name].name;if(!customCaptionColor)$<HTMLInputElement>('#captionTextColor').value=themeInfo[name].ink;if(!customDateTimeColor)$<HTMLInputElement>('#dateTimeTextColor').value=themeInfo[name].ink;if(photos.length)renderStrip()}
+  function selectTheme(name:ThemeName):void{selectedTheme=name;themeButtons.forEach(b=>{const active=b.dataset.theme===name;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});homeTemplateButtons.forEach(b=>{const active=b.dataset.theme===name;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});cameraView.dataset.frame=name;const frameStyle=name==='minimal'?'modern':name==='film'?'film':'classic';$('#shotDots').dataset.frame=frameStyle;$('#previewShotDots').dataset.frame=frameStyle;updateLiveFilter();$('#previewTheme').textContent=themeInfo[name].name;if(!customCaptionColor)$<HTMLInputElement>('#captionTextColor').value=themeInfo[name].ink;if(!customDateTimeColor)$<HTMLInputElement>('#dateTimeTextColor').value=themeInfo[name].ink;if(photos.length)renderStrip()}
   function setStatus(text:string):void{$('#status').textContent=text}
   function toast(text:string):void{const t=$('#toast');t.textContent=text;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
   let cameraAttempt=0;
@@ -172,10 +183,9 @@ function errorName(error: unknown): string | undefined {
   async function prepareCamera(attempt:number):Promise<boolean>{const cameraStream=await requestCameraStream(facing);if(attempt!==cameraAttempt){stopCameraStream(cameraStream);throw new Error('Camera setup was cancelled.')}stream=cameraStream;await playCameraStream(video,cameraStream,facing);if(attempt!==cameraAttempt)throw new Error('Camera setup was cancelled.');fallback.classList.add('hidden');$('#cameraStatus').textContent='LIVE';return true}
   async function startCamera():Promise<boolean>{const attempt=++cameraAttempt;try{return await prepareCamera(attempt)}catch{if(attempt===cameraAttempt){stopCamera();$('#cameraStatus').textContent='STUDIO VIEW';fallback.classList.remove('hidden');video.classList.add('hidden')}return false}}
   $('#switchCamera').addEventListener('click',async()=>{facing=facing==='user'?'environment':'user';stopCamera();await startCamera();toast(facing==='user'?'Front camera':'Rear camera')});
-const poses=['Move slightly left','Perfect lighting - stay here','Smile naturally','Relax your shoulders','Bring your faces a little closer','Chin toward the light','Look just above the lens'];let poseIndex=0,poseCoachTimer:ReturnType<typeof setInterval>|null=null;function showPoseSuggestion(text:string){$('#poseTipText').textContent=text;const tip=$('#poseTip');tip.classList.remove('coach-update');void tip.offsetWidth;tip.classList.add('coach-update')}function startPoseCoach():void{if(poseCoachTimer)clearInterval(poseCoachTimer);poseCoachTimer=setInterval(()=>{poseIndex=(poseIndex+1)%poses.length;showPoseSuggestion(poses[poseIndex])},6200)}
-  $('#suggestPose').addEventListener('click',()=>{poseIndex=(poseIndex+1+Math.floor(Math.random()*(poses.length-1)))%poses.length;showPoseSuggestion(poses[poseIndex])});
-  function sound(freq=880,duration=.09){try{audioContext=audioContext||new(window.AudioContext||window.webkitAudioContext)();const o=audioContext.createOscillator(),g=audioContext.createGain();o.connect(g);g.connect(audioContext.destination);o.frequency.value=freq;o.type='sine';g.gain.setValueAtTime(.09,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);o.start();o.stop(audioContext.currentTime+duration)}catch(e){}}
-  function playShutterSound(){try{audioContext=audioContext||new(window.AudioContext||window.webkitAudioContext)();if(audioContext.state==='suspended')audioContext.resume();const now=audioContext.currentTime,oscillator=audioContext.createOscillator(),toneGain=audioContext.createGain(),noiseBuffer=audioContext.createBuffer(1,Math.ceil(audioContext.sampleRate*.065),audioContext.sampleRate),noiseData=noiseBuffer.getChannelData(0);for(let i=0;i<noiseData.length;i++)noiseData[i]=(Math.random()*2-1)*(1-i/noiseData.length);const noise=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),noiseGain=audioContext.createGain();noise.buffer=noiseBuffer;filter.type='lowpass';filter.frequency.setValueAtTime(2600,now);noise.connect(filter);filter.connect(noiseGain);noiseGain.connect(audioContext.destination);noiseGain.gain.setValueAtTime(.0001,now);noiseGain.gain.exponentialRampToValueAtTime(.14,now+.004);noiseGain.gain.exponentialRampToValueAtTime(.0001,now+.065);oscillator.type='triangle';oscillator.frequency.setValueAtTime(1350,now);oscillator.frequency.exponentialRampToValueAtTime(360,now+.055);oscillator.connect(toneGain);toneGain.connect(audioContext.destination);toneGain.gain.setValueAtTime(.0001,now);toneGain.gain.exponentialRampToValueAtTime(.075,now+.003);toneGain.gain.exponentialRampToValueAtTime(.0001,now+.06);noise.start(now);noise.stop(now+.07);oscillator.start(now);oscillator.stop(now+.065)}catch(error){}}
+const shotPoses=['Smile naturally','Look just above the lens','Try a peace sign','Silly face!'];let poseCoachTimer:ReturnType<typeof setTimeout>|null=null;function showPoseSuggestion(text:string):void{const tip=$('#poseTip');$('#poseTipText').textContent=text;tip.classList.remove('is-visible');void tip.offsetWidth;tip.classList.add('is-visible');if(poseCoachTimer)clearTimeout(poseCoachTimer);poseCoachTimer=setTimeout(()=>tip.classList.remove('is-visible'),3800)}function startPoseCoach():void{showPoseSuggestion(shotPoses[0])}
+  function sound(freq=880,duration=.09):void{if(!soundEnabled)return;try{audioContext=audioContext||new(window.AudioContext||window.webkitAudioContext)();const o=audioContext.createOscillator(),g=audioContext.createGain();o.connect(g);g.connect(audioContext.destination);o.frequency.value=freq;o.type='sine';g.gain.setValueAtTime(.035,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);o.start();o.stop(audioContext.currentTime+duration)}catch(error){console.warn('Audio feedback is unavailable:',error)}}
+  function playShutterSound():void{if(!soundEnabled)return;try{audioContext=audioContext||new(window.AudioContext||window.webkitAudioContext)();if(audioContext.state==='suspended')void audioContext.resume();const now=audioContext.currentTime,oscillator=audioContext.createOscillator(),toneGain=audioContext.createGain(),noiseBuffer=audioContext.createBuffer(1,Math.ceil(audioContext.sampleRate*.065),audioContext.sampleRate),noiseData=noiseBuffer.getChannelData(0);for(let i=0;i<noiseData.length;i++)noiseData[i]=(Math.random()*2-1)*(1-i/noiseData.length);const noise=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),noiseGain=audioContext.createGain();noise.buffer=noiseBuffer;filter.type='lowpass';filter.frequency.setValueAtTime(2600,now);noise.connect(filter);filter.connect(noiseGain);noiseGain.connect(audioContext.destination);noiseGain.gain.setValueAtTime(.0001,now);noiseGain.gain.exponentialRampToValueAtTime(.075,now+.004);noiseGain.gain.exponentialRampToValueAtTime(.0001,now+.065);oscillator.type='triangle';oscillator.frequency.setValueAtTime(1350,now);oscillator.frequency.exponentialRampToValueAtTime(360,now+.055);oscillator.connect(toneGain);toneGain.connect(audioContext.destination);toneGain.gain.setValueAtTime(.0001,now);toneGain.gain.exponentialRampToValueAtTime(.04,now+.003);toneGain.gain.exponentialRampToValueAtTime(.0001,now+.06);noise.start(now);noise.stop(now+.07);oscillator.start(now);oscillator.stop(now+.065)}catch(error){console.warn('Shutter sound is unavailable:',error)}}
   function wait(ms:number):Promise<void>{
     const skipPrintDelay=document.body.classList.contains('is-printing')&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     return new Promise(resolve=>setTimeout(resolve,skipPrintDelay?0:ms));
@@ -209,33 +219,158 @@ const poses=['Move slightly left','Perfect lighting - stay here','Smile naturall
   function tick(n:number):void{countdown.textContent=String(n);countdownOverlay.classList.remove('show');void countdownOverlay.offsetWidth;countdownOverlay.classList.add('show');const view=$('#cameraView');view.classList.remove('countdown-shake');void view.offsetWidth;view.classList.add('countdown-shake');setTimeout(()=>view.classList.remove('countdown-shake'),420);sound(n===0?1050:640,.11)}
   function fireFlash(){if(!flashEnabled)return;const flash=$('#flash');flash.classList.remove('fire');void flash.offsetWidth;flash.classList.add('fire')}
   function updateProgress(n:number):void{
-    const thumbs=$('#shotDots'),currentIndex=n<photoCount&&photos.length===n?n:-1;
-    $('#progressText').textContent=n<photoCount?'Photo '+(n+1):'Photo '+photoCount;
-    $('#progressFill').style.width=(n/photoCount*100)+'%';
-    if(!thumbs)return;
-    thumbs.style.setProperty('--shot-count',String(photoCount));
-    thumbs.replaceChildren(...Array.from({length:photoCount},(_,index)=>{
-      const captured=Boolean(photos[index]),current=index===currentIndex&&!captured,thumb=document.createElement('div');
-      thumb.className='shot-thumbnail'+(captured?' captured':'')+(current?' is-current':'');
-      thumb.setAttribute('role','listitem');
-      thumb.setAttribute('aria-label',captured?'Photo '+(index+1)+' captured':current?'Photo '+(index+1)+', current':'Photo '+(index+1)+' waiting');
-      if(photos[index]){
-        const image=document.createElement('img');
-        image.src=photos[index];
-        image.alt='Captured photo '+(index+1);
-        thumb.append(image);
-      }else{
-        const number=document.createElement('span');
-        number.textContent=String(index+1).padStart(2,'0');
-        thumb.append(number);
-      }
-      return thumb;
+    const currentIndex=n<photoCount&&photos.length===n?n:-1;
+    $('#progressText').textContent=n<photoCount?'Photo '+Math.min(n+1,photoCount)+' of '+photoCount:'All '+photoCount+' photos captured';
+    const progressDots=$('#shotProgressDots');
+    progressDots.replaceChildren(...Array.from({length:photoCount},(_,index)=>{
+      const dot=document.createElement('i');
+      dot.className='shot-progress-dot'+(Boolean(photos[index])?' is-filled':'')+(index===currentIndex?' is-current':'');
+      return dot;
     }));
+    [$('#shotDots'),$('#previewShotDots')].forEach(thumbs=>{
+      thumbs.style.setProperty('--shot-count',String(photoCount));
+      thumbs.style.setProperty('--preview-filter',getCombinedFilter(selectedFilter));
+      thumbs.dataset.frame=selectedTheme==='minimal'?'modern':selectedTheme==='film'?'film':'classic';
+      thumbs.dataset.mood=selectedFilter;
+      thumbs.replaceChildren(...Array.from({length:photoCount},(_,index)=>{
+        const captured=Boolean(photos[index]),current=index===currentIndex&&!captured,thumb=document.createElement('button');
+        thumb.type='button';
+        thumb.className='shot-thumbnail'+(captured?' captured':'')+(current?' is-current':'');
+        thumb.disabled=!captured||busy;
+        thumb.setAttribute('aria-label',captured?'Photo '+(index+1)+' captured. Retake this one.':current?'Photo '+(index+1)+' of '+photoCount+', current':'Photo '+(index+1)+' of '+photoCount+', waiting');
+        thumb.title=captured?'Retake this one':'Photo '+(index+1)+' of '+photoCount;
+        if(photos[index]){
+          const image=document.createElement('img');
+          image.src=photos[index];
+          image.alt='';
+          thumb.append(image);
+          const retakeLabel=document.createElement('span');
+          retakeLabel.className='retake-slot-label';
+          retakeLabel.textContent='Retake this one';
+          thumb.append(retakeLabel);
+        }else{
+          const number=document.createElement('span');
+          number.className='shot-number';
+          number.textContent=String(index+1).padStart(2,'0');
+          thumb.append(number);
+        }
+        thumb.addEventListener('click',()=>{if(captured&&!busy)void session(index)});
+        return thumb;
+      }));
+    });
   }
   function requireCanvasContext(canvas:HTMLCanvasElement):CanvasRenderingContext2D{const context=canvas.getContext('2d');if(!context)throw new Error('A 2D canvas context is not available.');return context}
   function capture():string{const canvas=document.createElement('canvas'),width=video.videoWidth||800,height=video.videoHeight||1000;canvas.width=width;canvas.height=height;const context=requireCanvasContext(canvas);if(video.videoWidth){if(facing==='user'){context.translate(width,0);context.scale(-1,1)}context.drawImage(video,0,0,width,height)}else{const background=context.createLinearGradient(0,0,width,height);background.addColorStop(0,'#ead8ce');background.addColorStop(.56,'#f5e6dc');background.addColorStop(1,'#cad8cf');context.fillStyle=background;context.fillRect(0,0,width,height);context.fillStyle='#f3eee5';context.beginPath();context.ellipse(width*.5,height*.85,width*.34,height*.35,0,0,Math.PI*2);context.fill();context.fillStyle='#d5a087';context.beginPath();context.ellipse(width*.5,height*.39,width*.18,height*.2,0,0,Math.PI*2);context.fill();context.fillStyle='#44352f';context.beginPath();context.ellipse(width*.5,height*.3,width*.2,height*.14,Math.PI,0,Math.PI);context.fill();context.fillStyle='#f4f0e7';context.fillRect(width*.42,height*.57,width*.16,height*.16)}return canvas.toDataURL('image/jpeg',.9)}
   function getPrintImage():string{return $<HTMLCanvasElement>('#stripCanvas').toDataURL('image/png')}
-  async function session():Promise<void>{if(busy)return;busy=true;const captureOptions=[...homeSettings.querySelectorAll<HTMLInputElement|HTMLSelectElement>('input,select'),$<HTMLButtonElement>('#timerControl'),$<HTMLButtonElement>('#flashToggle')];const setCaptureControls=(disabled:boolean):void=>captureOptions.forEach(control=>control.disabled=disabled);setCaptureControls(true);photos=[];stickers=[];shutter.disabled=true;$<HTMLButtonElement>('#switchCamera').disabled=true;updateProgress(0);try{for(let i=countdownSeconds;i>=1;i--){setStatus('Photo in '+i+'…');tick(i);await wait(1000)}$('#countdown').classList.remove('show');for(let i=0;i<photoCount;i++){setStatus('Taking photo '+(i+1)+' of '+photoCount+'…');fireFlash();await wait(45);photos.push(capture());updateProgress(i+1);if(i<photoCount-1){for(let seconds=shotInterval;seconds>0;seconds--){setStatus('Photo '+(i+1)+' saved · next in '+seconds+'…');await wait(1000)}}}capturedAt=new Date();$('#progressText').textContent='All '+photoCount+', just for you';setStatus('Preparing your keepsake…');$('#previewTheme').textContent=themeInfo[selectedTheme].name;$('.preview-card',$('#previewModal')).scrollTop=0;await renderStrip();const theater=$('#printTheater'),paper=$('.print-paper'),title=$('.print-title h2'),subtitle=$('.print-title p');theater.classList.remove('processing','feeding','printed','released','print-complete');paper.classList.remove('released');paper.style.setProperty('clip-path','inset(0 0 100% 0 round 2px)','important');paper.style.transform='';paper.style.filter='';paper.style.removeProperty('--paper-shadow-y');paper.style.removeProperty('--paper-shadow-blur');paper.style.removeProperty('--paper-shadow-alpha');title.classList.remove('print-ready-title');subtitle.classList.remove('print-ready-subtitle');title.textContent='Making your keepsake';subtitle.textContent='Your photos are on their way.';$<HTMLImageElement>('#printPhoto').src=getPrintImage();theater.classList.add('open','processing');theater.setAttribute('aria-hidden','false');document.body.classList.add('is-printing');await wait(820);theater.classList.remove('processing');theater.classList.add('feeding');await runPrintFeed();theater.classList.remove('feeding');theater.classList.add('printed','released');paper.classList.add('released');await wait(620);title.textContent='Your little keepsake is ready.';subtitle.textContent='Fresh from the booth, just for you.';title.classList.add('print-ready-title');subtitle.classList.add('print-ready-subtitle');await wait(420);theater.classList.add('print-complete')}catch(error){console.error('Photobooth session failed:',error);$('#countdown').classList.remove('show');setStatus('That shot did not finish. Please try again.');toast('The photo session was interrupted. Please try again.')}finally{setCaptureControls(false);busy=false;shutter.disabled=false;$<HTMLButtonElement>('#switchCamera').disabled=false}}shutter.addEventListener('click',session);
+  async function showPrintTheater():Promise<void>{
+    await renderStrip();
+    const theater=$('#printTheater'),paper=$('.print-paper'),title=$('.print-title h2'),subtitle=$('.print-title p');
+    $('.preview-card',$('#previewModal')).scrollTop=0;
+    paper.classList.remove('released');
+    paper.style.setProperty('clip-path','inset(0 0 100% 0 round 2px)','important');
+    paper.style.transform='';paper.style.filter='';
+    paper.style.removeProperty('--paper-shadow-y');paper.style.removeProperty('--paper-shadow-blur');paper.style.removeProperty('--paper-shadow-alpha');
+    title.classList.remove('print-ready-title');subtitle.classList.remove('print-ready-subtitle');
+    title.textContent='Making your keepsake';subtitle.textContent='Your photos are on their way.';
+    $<HTMLImageElement>('#printPhoto').src=getPrintImage();
+    theater.classList.remove('feeding','printed','released','print-complete');
+    theater.classList.add('open','processing');theater.setAttribute('aria-hidden','false');
+    document.body.classList.add('is-printing');
+    await wait(820);theater.classList.remove('processing');theater.classList.add('feeding');
+    await runPrintFeed();theater.classList.remove('feeding');theater.classList.add('printed','released');
+    paper.classList.add('released');await wait(620);
+    title.textContent='Your little keepsake is ready.';subtitle.textContent='Fresh from the booth, just for you.';
+    title.classList.add('print-ready-title');subtitle.classList.add('print-ready-subtitle');
+    await wait(420);theater.classList.add('print-complete');
+  }
+  // Keep countdown, capture, retakes, and the print handoff on one flow.
+  async function session(retakeIndex?:number):Promise<void>{
+    if(busy)return;
+    const targetIndex=retakeIndex??0,retaking=retakeIndex!==undefined&&Number.isInteger(targetIndex)&&targetIndex>=0&&targetIndex<photos.length;
+    if(retakeIndex!==undefined&&!retaking)return;
+    if(retaking){
+      $('#previewModal').classList.remove('open');
+      const theater=$('#printTheater');
+      theater.classList.remove('open','processing','feeding','printed','released','print-complete');
+      theater.setAttribute('aria-hidden','true');
+      document.body.classList.remove('is-printing');
+      setCurrentStep('shoot');
+    }
+    busy=true;
+    const captureOptions=[...homeSettings.querySelectorAll<HTMLInputElement|HTMLSelectElement>('input,select'),flashToggle,guideToggle,shotSoundToggle,$<HTMLButtonElement>('#switchCamera')];
+    const setCaptureControls=(disabled:boolean):void=>captureOptions.forEach(control=>control.disabled=disabled);
+    setCaptureControls(true);
+    if(!retaking){photos=[];stickers=[]}
+    shutter.disabled=true;updateProgress(retaking?targetIndex:0);
+    try{
+      for(let seconds=countdownSeconds;seconds>=1;seconds--){setStatus('Photo in '+seconds+'…');tick(seconds);await wait(1000)}
+      $('#countdown').classList.remove('show');
+      const shots=retaking?[targetIndex]:Array.from({length:photoCount},(_,index)=>index);
+      for(let shot=0;shot<shots.length;shot++){
+        const index=shots[shot];
+        if(index===undefined)continue;
+        showPoseSuggestion(shotPoses[index%shotPoses.length]);
+        setStatus('Taking photo '+(index+1)+' of '+photoCount+'…');
+        fireFlash();playShutterSound();if('vibrate'in navigator)navigator.vibrate(30);
+        await wait(45);
+        const image=capture();
+        if(retaking)photos[index]=image;else photos.push(image);
+        updateProgress(retaking?index+1:shot+1);
+        if(!retaking&&shot<shots.length-1){
+          for(let seconds=shotInterval;seconds>0;seconds--){setStatus('Photo '+(index+1)+' saved · next in '+seconds+'…');await wait(1000)}
+        }
+      }
+      capturedAt=new Date();
+      setStatus(retaking?'Photo retaken. Preparing your keepsake…':'Preparing your keepsake…');
+      $('#progressText').textContent='All '+photoCount+' photos captured';
+      await showPrintTheater();
+    }catch(error){
+      console.error('Photobooth session failed:',error);
+      $('#countdown').classList.remove('show');
+      setStatus('That shot did not finish. Please try again.');
+      toast('The photo session was interrupted. Please try again.');
+    }finally{
+      setCaptureControls(false);busy=false;shutter.disabled=false;updateProgress(photos.length);
+    }
+  }
+  shutter.addEventListener('click',()=>{setCurrentStep('shoot');void session()});
+  const isEditingTarget=(target:EventTarget|null):boolean=>target instanceof HTMLElement&&(target.isContentEditable||Boolean(target.closest('input,textarea,select,[contenteditable="true"]')));
+  document.addEventListener('keydown',event=>{
+    if(isEditingTarget(event.target)||event.altKey||event.ctrlKey||event.metaKey||$('#boothApp').classList.contains('hidden')||$('#printTheater').classList.contains('open'))return;
+    if($('#previewModal').classList.contains('open')&&event.key===' ')return;
+    if(event.key===' '){
+      if(event.repeat||event.target instanceof HTMLButtonElement)return;
+      event.preventDefault();
+      if(!busy){setCurrentStep('shoot');void session()}
+    }else if(event.key.toLowerCase()==='r'){
+      if(photos.length&&!busy)void session(Math.min(photoCount,photos.length)-1);
+    }else if(event.key.toLowerCase()==='f'){
+      if(!busy)flashToggle.click();
+    }else if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
+      const moods:Filter[]=['bw','vintage','warm','soft','rose','lavender','golden','original'];
+      const current=moods.indexOf(selectedFilter),step=event.key==='ArrowRight'?1:-1;
+      event.preventDefault();
+      selectFilter(moods[(current+step+moods.length)%moods.length]??'original');
+    }
+  });
+  let lightingCheckTimer:ReturnType<typeof setInterval>|null=null;
+  const lightingSample=document.createElement('canvas');lightingSample.width=24;lightingSample.height=18;
+  function checkCameraBrightness():void{
+    if(!stream||video.readyState<2||!video.videoWidth||lightHintDismissed)return;
+    try{
+      const context=lightingSample.getContext('2d');
+      if(!context)throw new Error('A lighting sample context is unavailable.');
+      context.drawImage(video,0,0,lightingSample.width,lightingSample.height);
+      const pixels=context.getImageData(0,0,lightingSample.width,lightingSample.height).data;
+      let total=0;
+      for(let index=0;index<pixels.length;index+=4)total+=pixels[index]!*0.2126+pixels[index+1]!*0.7152+pixels[index+2]!*0.0722;
+      $('#lightHint').classList.toggle('hidden',total/(pixels.length/4)>48);
+    }catch(error){console.warn('Could not check camera brightness:',error)}
+  }
+  function startLightingCheck():void{if(lightingCheckTimer)clearInterval(lightingCheckTimer);checkCameraBrightness();lightingCheckTimer=setInterval(checkCameraBrightness,1800)}
+  function stopLightingCheck():void{if(lightingCheckTimer)clearInterval(lightingCheckTimer);lightingCheckTimer=null;$('#lightHint').classList.add('hidden')}
+  $('#dismissLightHint').addEventListener('click',()=>{lightHintDismissed=true;$('#lightHint').classList.add('hidden')});
+  updateLiveFilter();cameraView.dataset.frame='classic';cameraView.dataset.mood=selectedFilter;
   themeButtons.forEach(b=>b.addEventListener('click',()=>{const theme=b.dataset.theme;if(isThemeName(theme))selectTheme(theme)}));
   $$<HTMLButtonElement>('#filters .filter-chip').forEach(b=>b.addEventListener('click',()=>{if(isFilter(b.dataset.filter))selectFilter(b.dataset.filter)}));
   let renderVersion=0,renderPromise=Promise.resolve();
@@ -281,14 +416,6 @@ function layoutGeometry():LayoutGeometry{const boxes=[];let w,h;if(selectedLayou
   });
   stepperObserver.observe(printTheater,{attributes:true,attributeFilter:['class']});
   stepperObserver.observe(previewModal,{attributes:true,attributeFilter:['class']});
-  shutter.removeEventListener('click',session);
-  shutter.addEventListener('click',()=>{
-    if(busy)return;
-    setCurrentStep('shoot');
-    const sessionTask=session();
-    renderStepper();
-    void sessionTask.finally(renderStepper);
-  });
   $('#printSave').addEventListener('click',()=>{if(printTheater.classList.contains('print-complete'))$('#saveStrip').click()});
   $('#printShare').addEventListener('click',()=>{if(printTheater.classList.contains('print-complete'))$('#shareStrip').click()});
   $('#printCustomize').addEventListener('click',()=>{
@@ -310,7 +437,6 @@ function layoutGeometry():LayoutGeometry{const boxes=[];let w,h;if(selectedLayou
     setCurrentStep('setup');
     updateProgress(0);
     $('#progressText').textContent='Ready when you are';
-    $('#progressFill').style.width='0';
     setStatus('');
     window.scrollTo({top:0,behavior:'smooth'});
     shutter.focus({preventScroll:true});
@@ -389,15 +515,15 @@ function layoutGeometry():LayoutGeometry{const boxes=[];let w,h;if(selectedLayou
     if(event.shiftKey&&(active===first||!faqModal.contains(active))){event.preventDefault();last.focus()}
     else if(!event.shiftKey&&(active===last||!faqModal.contains(active))){event.preventDefault();first.focus()}
   });
-  function connectInfoDialog(dialog:HTMLDialogElement,link:HTMLAnchorElement,closeButton:HTMLButtonElement):void{
+  function connectInfoDialog(dialog:HTMLDialogElement,links:readonly HTMLAnchorElement[],closeButton:HTMLButtonElement):void{
     let previousOverflow:{body:string;document:string}|null=null;
-    link.addEventListener('click',event=>{
-      event.preventDefault();
-      previousOverflow={body:document.body.style.overflow,document:document.documentElement.style.overflow};
-      document.body.style.overflow='hidden';
-      document.documentElement.style.overflow='hidden';
-      dialog.showModal();
-    });
+    links.forEach(link=>link.addEventListener('click',event=>{
+        event.preventDefault();
+        previousOverflow={body:document.body.style.overflow,document:document.documentElement.style.overflow};
+        document.body.style.overflow='hidden';
+        document.documentElement.style.overflow='hidden';
+        dialog.showModal();
+      }));
     closeButton.addEventListener('click',()=>dialog.close());
     dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
     dialog.addEventListener('keydown',event=>{
@@ -413,26 +539,24 @@ function layoutGeometry():LayoutGeometry{const boxes=[];let w,h;if(selectedLayou
       previousOverflow=null;
     });
   }
-  connectInfoDialog($<HTMLDialogElement>('#privacyPolicyDialog'),$<HTMLAnchorElement>('#welcomePrivacyLink'),$<HTMLButtonElement>('#closePrivacyPolicy'));
-  connectInfoDialog($<HTMLDialogElement>('#aboutDialog'),$<HTMLAnchorElement>('#welcomeAboutLink'),$<HTMLButtonElement>('#closeAbout'));
+  connectInfoDialog($<HTMLDialogElement>('#privacyPolicyDialog'),[$<HTMLAnchorElement>('#welcomePrivacyLink'),$<HTMLAnchorElement>('#studioPrivacyLink')],$<HTMLButtonElement>('#closePrivacyPolicy'));
+  connectInfoDialog($<HTMLDialogElement>('#aboutDialog'),[$<HTMLAnchorElement>('#welcomeAboutLink')],$<HTMLButtonElement>('#closeAbout'));
     const fullFlash=$('#welcomeFullFlash'),lensButton=$('#welcomeLens');lensButton.addEventListener('click',()=>{playShutterSound();fullFlash.classList.remove('is-flashing');void fullFlash.offsetWidth;fullFlash.classList.add('is-flashing')});fullFlash.addEventListener('animationend',()=>fullFlash.classList.remove('is-flashing'));
     const cursorHalo=$('#cursorHalo'),hoverPointer=window.matchMedia('(hover: hover) and (pointer: fine)');let cursorTargetX=0,cursorTargetY=0,cursorCurrentX:number|null=null,cursorCurrentY:number|null=null,cursorFrame=0,cursorFrameTime=0;const moveCursorHalo:FrameRequestCallback=timestamp=>{cursorFrame=0;if(!hoverPointer.matches||!cursorHalo.classList.contains('visible'))return;const elapsed=cursorFrameTime?Math.min(48,timestamp-cursorFrameTime):16;cursorFrameTime=timestamp;if(cursorCurrentX===null||cursorCurrentY===null){cursorCurrentX=cursorTargetX;cursorCurrentY=cursorTargetY}else{const ease=1-Math.exp(-elapsed/95);cursorCurrentX+=(cursorTargetX-cursorCurrentX)*ease;cursorCurrentY+=(cursorTargetY-cursorCurrentY)*ease}cursorHalo.style.setProperty('--cursor-x',cursorCurrentX+'px');cursorHalo.style.setProperty('--cursor-y',cursorCurrentY+'px');if(Math.abs(cursorTargetX-cursorCurrentX)>.15||Math.abs(cursorTargetY-cursorCurrentY)>.15)cursorFrame=requestAnimationFrame(moveCursorHalo);else cursorFrameTime=0};window.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse'||!hoverPointer.matches||$('#welcomeScreen').classList.contains('hidden'))return;cursorTargetX=event.clientX;cursorTargetY=event.clientY;if(cursorCurrentX===null||cursorCurrentY===null){cursorCurrentX=cursorTargetX;cursorCurrentY=cursorTargetY}cursorHalo.classList.add('visible');if(!cursorFrame)cursorFrame=requestAnimationFrame(moveCursorHalo)},{passive:true});const hideCursorHalo=()=>{cursorHalo.classList.remove('visible');cursorCurrentX=null;cursorFrameTime=0};window.addEventListener('pointerleave',hideCursorHalo);window.addEventListener('blur',hideCursorHalo);hoverPointer.addEventListener?.('change',event=>{if(!event.matches)hideCursorHalo()});
-    const loadingScreen=$('#loadingScreen'),loadingContent=$('#loadingContent'),loadingStatus=$('#loadingStatus'),loadingError=$('#loadingError'),loadingErrorText=$('#loadingErrorText'),loadingMessages=['Setting up your booth...','Warming up the camera...','Almost ready...'],BOOTH_LOADING_MIN_MS=1200,BOOTH_LOADING_MAX_MS=8000;let loadingMessageTimer:ReturnType<typeof setInterval>|null=null;
+    const loadingScreen=$('#loadingScreen'),loadingContent=$('#loadingContent'),loadingStatus=$('#loadingStatus'),loadingError=$('#loadingError'),loadingErrorText=$('#loadingErrorText'),loadingMessages=['Setting up your booth...','Warming up the camera...','Almost ready...'],BOOTH_LOADING_MIN_MS=450,BOOTH_LOADING_MAX_MS=8000;let loadingMessageTimer:ReturnType<typeof setInterval>|null=null;
     function cycleLoadingMessage(){let index=0;loadingStatus.textContent=loadingMessages[index];if(loadingMessageTimer)clearInterval(loadingMessageTimer);loadingMessageTimer=setInterval(()=>{index=(index+1)%loadingMessages.length;loadingStatus.classList.add('is-changing');setTimeout(()=>{loadingStatus.textContent=loadingMessages[index];loadingStatus.classList.remove('is-changing')},180)},1000)}
     function clearLoadingMessage(){if(loadingMessageTimer)clearInterval(loadingMessageTimer);loadingMessageTimer=null}
     function showLoading(){loadingError.classList.add('hidden');loadingContent.classList.remove('hidden');setScreenVisibility('loading',true);loadingScreen.classList.remove('is-leaving');cycleLoadingMessage();requestAnimationFrame(()=>loadingScreen.classList.add('is-visible'));loadingScreen.focus({preventScroll:true})}
     function cameraErrorMessage(error:unknown):string{if(errorProperty(error,'message')==='camera-timeout')return 'Camera setup is taking too long. Check that your camera is connected and allowed for this site, then try again.';if(errorName(error)==='NotFoundError'||errorName(error)==='DevicesNotFoundError')return 'No camera was found. Connect a camera, then allow Camera access in your browser site settings.';if(errorName(error)==='NotAllowedError'||errorName(error)==='PermissionDeniedError')return 'Camera access was blocked. Open the site controls near your browser address bar, set Camera to Allow, then try again.';if(errorName(error)==='NotReadableError'||errorName(error)==='TrackStartError')return 'Your camera may be in use by another app. Close that app, then allow Camera access for this site and try again.';return 'In your browser, open the site controls near the address bar, allow Camera access, then try again.'}
     async function showCameraError(error:unknown):Promise<void>{clearLoadingMessage();loadingContent.classList.add('hidden');loadingErrorText.textContent=cameraErrorMessage(error);loadingError.classList.remove('hidden');$('#retryCamera').focus({preventScroll:true})}
-    async function enterBooth(){const app=$('#boothApp');clearLoadingMessage();setScreenVisibility('home',false);setScreenVisibility('booth',true);app.classList.add('booth-arriving');loadingScreen.classList.add('is-leaving');await wait(400);setScreenVisibility('loading',false);loadingScreen.classList.remove('is-visible','is-leaving');startPoseCoach();$('#shutter').focus({preventScroll:true});setTimeout(()=>app.classList.remove('booth-arriving'),700)}
+    async function enterBooth(){const app=$('#boothApp');clearLoadingMessage();setScreenVisibility('home',false);setScreenVisibility('booth',true);app.classList.add('booth-arriving');loadingScreen.classList.add('is-leaving');await wait(400);setScreenVisibility('loading',false);loadingScreen.classList.remove('is-visible','is-leaving');startPoseCoach();startLightingCheck();$('#shutter').focus({preventScroll:true});setTimeout(()=>app.classList.remove('booth-arriving'),700)}
     // Home -> loading -> booth. Keep the booth hidden until the camera is playing.
     // Booth visuals are CSS/SVG and sounds use Web Audio, so no asset files need preloading.
     // The minimum prevents a flash; the maximum bounds permission and camera startup.
     async function beginCameraSetup(){const attempt=++cameraAttempt,startTime=performance.now();showLoading();$('#welcomeScreen').classList.add('is-leaving');setTimeout(()=>$('#welcomeScreen').classList.add('hidden'),300);const cameraReady=prepareCamera(attempt);let timeoutId;const timeout=new Promise((resolve,reject)=>{timeoutId=setTimeout(()=>reject(new Error('camera-timeout')),BOOTH_LOADING_MAX_MS)});try{await Promise.race([cameraReady,timeout]);clearTimeout(timeoutId);await wait(Math.max(0,BOOTH_LOADING_MIN_MS-(performance.now()-startTime)));if(attempt!==cameraAttempt)return;await enterBooth()}catch(error){clearTimeout(timeoutId);if(attempt!==cameraAttempt)return;cameraAttempt++;stopCamera();$('#cameraStatus').textContent='STUDIO VIEW';fallback.classList.remove('hidden');video.classList.add('hidden');await wait(Math.max(0,BOOTH_LOADING_MIN_MS-(performance.now()-startTime)));if(attempt+1===cameraAttempt)await showCameraError(error)}}
     $('#beginBooth').addEventListener('click',()=>{const button=$('#beginBooth');if(button.disabled)return;button.disabled=true;$('#welcomeScreen').setAttribute('aria-hidden','true');beginCameraSetup()});
     $('#retryCamera').addEventListener('click',()=>{beginCameraSetup()});
-    $('#backHome').addEventListener('click',async()=>{cameraAttempt++;stopCamera();clearLoadingMessage();loadingScreen.classList.add('is-leaving');await wait(400);loadingScreen.classList.add('hidden');loadingScreen.classList.remove('is-visible','is-leaving');loadingScreen.setAttribute('aria-hidden','true');const welcome=$('#welcomeScreen'),button=$('#beginBooth');welcome.classList.remove('hidden','is-leaving');welcome.setAttribute('aria-hidden','false');button.disabled=false;button.focus({preventScroll:true})});
-    const fontsReady=document.fonts?document.fonts.ready:Promise.resolve();
-    const pageVisible=document.visibilityState==='visible'?Promise.resolve():new Promise<void>(resolve=>{const onVisibilityChange=()=>{if(document.visibilityState==='visible'){document.removeEventListener('visibilitychange',onVisibilityChange);resolve()}};document.addEventListener('visibilitychange',onVisibilityChange)});
-    // Start only after fonts load and the page is visible, so the reveal isn't spent in a background tab.
-    Promise.all([fontsReady,pageVisible]).then(()=>requestAnimationFrame(()=>document.documentElement.classList.add('ready')));
+    $('#backHome').addEventListener('click',async()=>{cameraAttempt++;stopLightingCheck();stopCamera();clearLoadingMessage();loadingScreen.classList.add('is-leaving');await wait(400);loadingScreen.classList.add('hidden');loadingScreen.classList.remove('is-visible','is-leaving');loadingScreen.setAttribute('aria-hidden','true');const welcome=$('#welcomeScreen'),button=$('#beginBooth');welcome.classList.remove('hidden','is-leaving');welcome.setAttribute('aria-hidden','false');button.disabled=false;button.focus({preventScroll:true})});
+    // Don't hold the homepage behind font loading; font-display: swap provides a fallback immediately.
+    requestAnimationFrame(()=>document.documentElement.classList.add('ready'));
 })();
