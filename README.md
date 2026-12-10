@@ -1,5 +1,5 @@
 <p align="center">
-  <img width="2048" height="2048" alt="favicon" src="https://github.com/user-attachments/assets/d4b86a04-04f4-491b-8f82-4ee723d7f280" />
+  <img width="300" height="300" alt="favicon" src="https://github.com/user-attachments/assets/d4b86a04-04f4-491b-8f82-4ee723d7f280" />
 
 </p>
 
