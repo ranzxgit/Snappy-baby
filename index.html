@@ -8,16 +8,16 @@
   <title>Snappy Baby — photo strips in your browser</title>
   <link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/ibm-plex-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="icon" href="/favicon.ico" sizes="32x32" />
-  <link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png" />
-  <link rel="icon" href="/favicon-16x16.png" sizes="16x16" type="image/png" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="icon" href="/favicon.ico?v=strip-logo" sizes="16x16 32x32" />
+  <link rel="icon" href="/favicon-32x32.png?v=strip-logo" sizes="32x32" type="image/png" />
+  <link rel="icon" href="/favicon-16x16.png?v=strip-logo" sizes="16x16" type="image/png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=strip-logo" sizes="180x180" />
+  <link rel="manifest" href="/site.webmanifest?v=strip-logo" />
 </head>
 <body>
   <div class="welcome-screen" id="welcomeScreen">
     <header class="welcome-header">
-      <a class="welcome-brand" href="#welcomeTitle" aria-label="Snappy Baby home">Snappy Baby<span class="brand-period" aria-hidden="true">.</span></a>
+      <a class="welcome-brand brand-lockup" href="#welcomeTitle" aria-label="Snappy Baby home"><img class="site-logo" src="/snappy-brand-mark.webp" alt="" width="32" height="32"/><span>Snappy Baby<span class="brand-period" aria-hidden="true">.</span></span></a>
       <nav class="welcome-nav" aria-label="Main navigation">
         <a href="#howItWorks">How it works</a>
         <a href="#faqModal" id="welcomeFaqLink" aria-haspopup="dialog">FAQ</a>
@@ -64,7 +64,7 @@
           </li>
           <li>
             <div class="how-visual how-finished-visual" aria-hidden="true">
-              <div class="how-mini-strip" data-how-mini-strip></div>
+              <div class="how-mini-strip"><img src="./assets/keepsake-illustrations.svg" alt="" width="240" height="776" loading="lazy" decoding="async"/></div>
               <div class="how-mini-actions"><span>Save Photo</span><span>Share Photo</span></div>
             </div>
             <div class="how-step-copy"><h3>Keep your strip</h3><p>Download your strip, or share it. Nothing is uploaded unless you choose to share.</p></div>
@@ -73,7 +73,7 @@
       </section>
     </main>
     <footer class="home-footer">
-      <a class="footer-brand" href="#welcomeTitle">Snappy Baby</a>
+      <a class="footer-brand brand-lockup" href="#welcomeTitle"><img class="site-logo" src="/snappy-brand-mark.webp" alt="" width="32" height="32"/><span>Snappy Baby</span></a>
       <span class="maker-note">Made by Ranz</span>
       <nav aria-label="Footer links">
         <a href="#aboutDialog" id="welcomeAboutLink" aria-haspopup="dialog">About</a>
@@ -84,12 +84,12 @@
   </div>
   <section class="loading-screen hidden" id="loadingScreen" aria-hidden="true" role="status" aria-live="polite" aria-atomic="true" tabindex="-1">
     <div class="loading-content" id="loadingContent">
-      <span class="loading-lens" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="17.5"/><circle cx="24" cy="24" r="10.5"/><circle cx="24" cy="24" r="3.5"/></svg></span>
+      <div class="screen-brand brand-lockup"><img class="site-logo" src="/snappy-brand-mark.webp" alt="" width="32" height="32"/><span>Snappy Baby<span class="brand-period" aria-hidden="true">.</span></span></div>
       <p class="loading-message" id="loadingStatus">Setting up your booth...</p>
       <span class="loading-track" aria-hidden="true"><span></span></span>
     </div>
     <div class="loading-error hidden" id="loadingError">
-      <span class="loading-error-lens" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="17.5"/><circle cx="24" cy="24" r="10.5"/><path d="M24 18v7m0 5h.01"/></svg></span>
+      <div class="screen-brand brand-lockup"><img class="site-logo" src="/snappy-brand-mark.webp" alt="" width="32" height="32"/><span>Snappy Baby<span class="brand-period" aria-hidden="true">.</span></span></div>
       <h1>We can't see your camera yet</h1>
       <p id="loadingErrorText">In your browser, open the site controls near the address bar, allow Camera access, then try again.</p>
       <div class="loading-error-actions"><button type="button" class="loading-action primary" id="retryCamera">Try again</button><button type="button" class="loading-action" id="backHome">Back to home</button></div>
@@ -97,7 +97,7 @@
   </section>
   <div class="app-shell hidden" id="boothApp" aria-hidden="true">
     <header class="topbar">
-      <a class="brand" href="/#welcomeTitle" aria-label="Snappy Baby home">Snappy Baby<span class="brand-period" aria-hidden="true">.</span></a>
+      <a class="brand brand-lockup" href="/#welcomeTitle" aria-label="Snappy Baby home"><img class="site-logo" src="/snappy-brand-mark.webp" alt="" width="32" height="32"/><span>Snappy Baby<span class="brand-period" aria-hidden="true">.</span></span></a>
       <div class="top-right">
         <button class="icon-btn faq-button" id="faqButton" type="button" aria-label="Keyboard shortcuts and help" aria-controls="shortcutsPopover" aria-expanded="false" title="Keyboard shortcuts and help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.45 2.45 0 1 1 4.18 1.74c-1.1 1.1-1.78 1.42-1.78 3.01M12 17.5h.01"/></svg></button>
         <div class="shortcuts-popover" id="shortcutsPopover" role="dialog" aria-labelledby="shortcutsTitle" hidden>
@@ -111,7 +111,7 @@
           </ul>
           <button class="shortcuts-help-link" id="shortcutsFaqLink" type="button">More help and FAQs</button>
         </div>
-        <button class="icon-btn" id="themeMode" aria-label="Toggle dark mode" title="Toggle dark mode"><svg id="modeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.5 8.5 0 1 0 20.2 15.4Z"/></svg></button>
+        <button class="icon-btn" id="themeMode" type="button" aria-label="Dark mode" aria-pressed="false" title="Toggle dark mode"><svg id="modeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.5 8.5 0 1 0 20.2 15.4Z"/></svg></button>
         <button class="icon-btn" id="settingsFocus" aria-label="Focus session settings" title="Session settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1A1.7 1.7 0 0 0 4.2 12H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg></button>
       </div>
     </header>
@@ -123,7 +123,6 @@
             <span class="stepper-label">Setup</span>
             <span class="visually-hidden">Step 1 of 4: Setup, current</span>
           </button>
-          <span class="stepper-connector" aria-hidden="true"><span></span></span>
         </li>
         <li class="stepper-step is-upcoming" data-step="shoot">
           <button class="stepper-button" type="button" disabled>
@@ -131,7 +130,6 @@
             <span class="stepper-label">Shoot</span>
             <span class="visually-hidden">Step 2 of 4: Shoot, upcoming</span>
           </button>
-          <span class="stepper-connector" aria-hidden="true"><span></span></span>
         </li>
         <li class="stepper-step is-upcoming" data-step="customize">
           <button class="stepper-button" type="button" disabled>
@@ -139,7 +137,6 @@
             <span class="stepper-label">Customize</span>
             <span class="visually-hidden">Step 3 of 4: Customize, upcoming</span>
           </button>
-          <span class="stepper-connector" aria-hidden="true"><span></span></span>
         </li>
         <li class="stepper-step is-upcoming" data-step="done">
           <button class="stepper-button" type="button" disabled>
@@ -182,7 +179,7 @@
           <canvas id="stripCanvas" role="img" aria-label="Photo strip preview"></canvas>
           <p id="personalizeRenderError" hidden>The preview could not load. Try choosing a template again.</p>
         </div>
-        <div class="personalize-options">
+        <div class="personalize-options" role="region" aria-label="Print options">
           <section>
             <h2 id="stripTemplateHeading">Template</h2>
             <div class="personalize-tiles" id="themes" role="radiogroup" aria-labelledby="stripTemplateHeading"></div>
@@ -192,6 +189,15 @@
             <div class="personalize-tiles mood-tiles" id="filters" role="radiogroup" aria-labelledby="stripMoodHeading"></div>
           </section>
           <section>
+            <div id="photoLabelSetting" class="photo-label-setting" hidden>
+              <label class="personalize-label" for="photoLabel">Photo label</label>
+              <input id="photoLabel" class="custom-input" maxlength="28" dir="auto" aria-describedby="photoLabelHint"/>
+              <p id="photoLabelHint">Appears above each photo. Leave blank to remove it.</p>
+            </div>
+            <div id="headerSetting" class="photo-label-setting" hidden>
+              <label class="personalize-label" for="headerText">Header text</label>
+              <input id="headerText" class="custom-input" maxlength="24" dir="auto"/>
+            </div>
             <label class="personalize-label" for="caption">Caption</label>
             <input id="caption" class="custom-input" maxlength="24" dir="auto" value="Snappy Baby"/>
             <div class="personalize-date">
@@ -225,6 +231,7 @@
   <section class="print-theater" id="printTheater" aria-hidden="true" aria-labelledby="printTitle" hidden>
     <div class="print-theater-inner">
       <div class="print-title">
+        <div class="screen-brand brand-lockup print-brand"><img class="site-logo" src="/snappy-brand-mark.webp" alt="" width="32" height="32"/><span>Snappy Baby<span class="brand-period" aria-hidden="true">.</span></span></div>
         <h1 id="printTitle">Your keepsake is ready.</h1>
         <p>Fresh from the booth.</p>
       </div>
