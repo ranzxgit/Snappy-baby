@@ -4,7 +4,7 @@ const screenElements: Record<ScreenName, HTMLElement> = {
   home: requireElement('#welcomeScreen'),
   loading: requireElement('#loadingScreen'),
   booth: requireElement('#boothApp'),
-  result: requireElement('#previewModal'),
+  result: requireElement('#printTheater'),
 };
 
 function requireElement(selector: string): HTMLElement {

@@ -1,9 +1,12 @@
 import './styles/styles.css';
 import { playCameraStream, requestCameraStream, stopCameraStream } from './camera';
-import { filterCss } from './filters';
-import { canvasToBlob, downloadStrip } from './strip';
+import { getFilterCss, MOODS, restoreMood } from './filters';
+import type { Filter } from './filters';
+import { canvasToBlob, downloadStripUrl } from './strip';
 import { setScreenVisibility } from './screens/flow';
-import type { CameraFacing, DesignStyle, Filter, LayoutGeometry, LayoutName, PhotoBox, PhotoStrip, PortraitFrame, Sticker, ThemeInfo, ThemeName } from './types';
+import type { CameraFacing } from './types';
+import { CAPTION_DEFAULT, CAPTION_LIMIT, drawCover, drawTemplateThumbnail, EXPORT_WIDTH, loadPrintFonts, localPrintDate, paintStrip, PREVIEW_WIDTH, TEMPLATES } from './print-design';
+import type { DecodedPhoto, PrintTemplate } from './print-design';
 import strip1Sample from '../assets/strip1.webp';
 import strip2Sample from '../assets/strip2.webp';
 import strip3Sample from '../assets/strip3.webp';
@@ -11,7 +14,33 @@ import strip4Sample from '../assets/strip4.webp';
 
 type SavePickerResult = { handle: SaveFileHandle } | { error: unknown };
 type BoothStep = 'setup' | 'shoot' | 'customize' | 'done';
+type PrintPreferences = {
+  template: PrintTemplate;
+  mood: Filter;
+  caption: string;
+  date: boolean;
+};
 
+const PREFERENCES_KEY = 'snappy-baby-print';
+const defaultPreferences: PrintPreferences = {
+  template: TEMPLATES[0], mood: 'original', caption: CAPTION_DEFAULT, date: false,
+};
+
+function readPrintPreferences(): PrintPreferences {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(PREFERENCES_KEY) ?? 'null');
+    if (raw && typeof raw === 'object') {
+      const saved = raw as Partial<Record<keyof PrintPreferences, unknown>>;
+      return {
+        template: TEMPLATES.find(template => template.id === saved.template) ?? defaultPreferences.template,
+        mood: restoreMood(saved.mood),
+        caption: typeof saved.caption === 'string' ? saved.caption.slice(0, CAPTION_LIMIT) : CAPTION_DEFAULT,
+        date: saved.date === true,
+      };
+    }
+  } catch { /* Storage may be unavailable in private mode. */ }
+  return { ...defaultPreferences };
+}
 const boothSteps: readonly BoothStep[] = ['setup', 'shoot', 'customize', 'done'];
 const boothStepLabels: Record<BoothStep, string> = {
   setup: 'Setup',
@@ -38,8 +67,8 @@ function errorName(error: unknown): string | undefined {
   function $(selector:'#camera',root?:ParentNode):HTMLVideoElement;
   function $(selector:'#stripCanvas',root?:ParentNode):HTMLCanvasElement;
   function $(selector:'#retryPrint'|'#retakeLastPhoto',root?:ParentNode):HTMLButtonElement;
-  function $(selector:'#shutter'|'#switchCamera'|'#flashToggle'|'#beginBooth'|'#settingsFocus'|'#themeMode'|'#faqButton'|'#closeFaq'|'#welcomeLens'|'#retryCamera'|'#backHome'|'#closePreview'|'#saveStrip'|'#shareStrip'|'#retake'|'#newStrip'|'#printSave'|'#printShare'|'#printCustomize'|'#printTakeAnother',root?:ParentNode):HTMLButtonElement;
-  function $(selector:'#caption'|'#previewCaption'|'#captionTextColor'|'#dateTimeTextColor'|'#showDate'|'#showTime'|'#previewDate'|'#previewTime',root?:ParentNode):HTMLInputElement;
+  function $(selector:'#shutter'|'#switchCamera'|'#flashToggle'|'#beginBooth'|'#settingsFocus'|'#themeMode'|'#faqButton'|'#closeFaq'|'#welcomeLens'|'#retryCamera'|'#backHome'|'#printSave'|'#printShare'|'#printCustomize'|'#printTakeAnother',root?:ParentNode):HTMLButtonElement;
+  function $(selector:'#caption'|'#showDate',root?:ParentNode):HTMLInputElement;
   function $(selector:'#photoCountSelect'|'#shotIntervalSelect',root?:ParentNode):HTMLSelectElement;
   function $<T extends Element=HTMLElement>(selector:string,root?:ParentNode):T;
   function $<T extends Element=HTMLElement>(selector:string,root:ParentNode=document):T{
@@ -48,17 +77,11 @@ function errorName(error: unknown): string | undefined {
     return element;
   }
   const $$=<T extends Element=HTMLElement>(selector:string,root:ParentNode=document):T[]=>Array.from(root.querySelectorAll<T>(selector));
-  const parentOf=(element:Element):HTMLElement=>{
-    if(!element.parentElement)throw new Error('Expected element to have a parent.');
-    return element.parentElement;
-  };
-  const closestOf=(element:Element,selector:string):HTMLElement=>{
-    const closest=element.closest<HTMLElement>(selector);
-    if(!closest)throw new Error(`Required parent not found: ${selector}`);
-    return closest;
-  };
+
   const video=$<HTMLVideoElement>('#camera'),fallback=$('#fallback'), shutter=$<HTMLButtonElement>('#shutter'), countdown=$('#countdown .countdown-number'),countdownOverlay=$('#countdown');
-  let stream:MediaStream|null=null,facing:CameraFacing='user',busy=false,photos:string[]=[],stickers:Sticker[]=[],selectedTheme:ThemeName='classic',selectedFilter:Filter='bw',selectedLayout:LayoutName='strip',countdownSeconds=3,photoCount=4,shotInterval=2,flashEnabled=true,soundEnabled=false,guideEnabled=false,lightHintDismissed=false,designStyle:DesignStyle='none',capturedAt=new Date(),audioContext:AudioContext|null=null,draggedSticker=-1,customCaptionColor=false,customDateTimeColor=false,currentStep:BoothStep='setup';
+  let stream:MediaStream|null=null,facing:CameraFacing='user',busy=false,photos:string[]=[],countdownSeconds=3,photoCount=4,shotInterval=2,flashEnabled=true,soundEnabled=false,guideEnabled=false,lightHintDismissed=false,capturedAt=new Date(),audioContext:AudioContext|null=null,currentStep:BoothStep='setup';
+  let preferences = readPrintPreferences();
+  let previousPreferences = { ...preferences };
   const stepper=$<HTMLElement>('#boothStepper');
   let activeSession:AbortController|null=null;
   const stepItems=Array.from(stepper.querySelectorAll<HTMLLIElement>('.stepper-step')).map(item=>{
@@ -103,54 +126,106 @@ function errorName(error: unknown): string | undefined {
     $<HTMLInputElement>('input[name="studioCountdown"]:checked',$('#timingControls')).focus({preventScroll:true});
   });
   $('#beginBooth').addEventListener('click',()=>setCurrentStep('setup'));
-  const themeInfo:Record<string,ThemeInfo>={classic:{name:'Classic',title:'A LITTLE MOMENT',color:'#fffefa',ink:'#48423e',accent:'#d8a69c',decoration:'♡'},pastel:{name:'Pastel',title:'LITTLE MOMENTS',color:'#f6f7fc',ink:'#3d4656',accent:'#aab9dc',decoration:'✦'},birthday:{name:'Birthday',title:'HAPPY BIRTHDAY',color:'#fff5f8',ink:'#624653',accent:'#d68fa9',decoration:'✦'},graduation:{name:'Graduation',title:'THE NEXT CHAPTER',color:'#f7f6fb',ink:'#39394c',accent:'#646488',decoration:'✧'},wedding:{name:'Wedding',title:'TO HAVE & TO HOLD',color:'#fffaf1',ink:'#665947',accent:'#c8ad7d',decoration:'❀'},halloween:{name:'Halloween',title:'SPOOKY LITTLE MOMENTS',color:'#fff5e9',ink:'#573b2d',accent:'#bd7540',decoration:'✦'},christmas:{name:'Christmas',title:'MERRY & BRIGHT',color:'#f1f8f1',ink:'#405a49',accent:'#a35c5c',decoration:'❄'},minimal:{name:'Minimalist',title:'SNAPPY BABY',color:'#fffefa',ink:'#383838',accent:'#bbb8b0',decoration:''},cream:{name:'Cream',title:'SUNDAY IN THE SUN',color:'#fbf3e6',ink:'#514638',accent:'#c7a874',decoration:'✧'},lavender:{name:'Lavender',title:'A SOFT LITTLE DAY',color:'#f5f0fb',ink:'#4f4261',accent:'#ad94ca',decoration:'✦'},sky:{name:'Sky',title:'CLOUD NINE',color:'#eff7fb',ink:'#385363',accent:'#87b7d1',decoration:'☁'},film:{name:'Film',title:'MEMORIES IN FRAME',color:'#f5f0e5',ink:'#443e34',accent:'#9c8055',decoration:'✦'},vintage:{name:'Vintage',title:'THE GOOD OLD DAYS',color:'#f4ead7',ink:'#534438',accent:'#a88557',decoration:'❧'},valentines:{name:"Valentine's",title:'LOVE YOU, ALWAYS',color:'#fff1f3',ink:'#743e50',accent:'#d78a9e',decoration:'♡'}};
-  themeInfo.midnight={name:'Midnight Film',title:'MIDNIGHT MEMORIES',color:'#171415',ink:'#eadfc8',accent:'#d8b675',decoration:'✦'};
-  function isThemeName(value:string|undefined):value is ThemeName{return value!==undefined&&Object.hasOwn(themeInfo,value)}
-  function isFilter(value:string|undefined):value is Filter{return value!==undefined&&Object.hasOwn(filterCss,value)}
-  function isLayoutName(value:string|undefined):value is LayoutName{return value==='portrait'||value==='strip'||value==='grid'||value==='wide'||value==='film'||value==='mosaic'}
-  function isDesignStyle(value:string|undefined):value is DesignStyle{return value==='none'||value==='sparkles'||value==='hearts'||value==='flowers'}
-  const themeButtons=$$<HTMLButtonElement>('#themes .theme-card');
-  themeButtons.forEach(button=>{button.type='button';button.setAttribute('aria-pressed',String(button.classList.contains('active')))});
-  $('#previewThemeChoices').remove();
-  const layoutPanel=document.createElement('section');layoutPanel.className='layout-panel';layoutPanel.innerHTML='<div class="option-label">PHOTO LAYOUT · TAP TO CHANGE</div><div class="layout-picker"></div>';
-  const layoutOptions=[['portrait','▯','Portrait strip'],['strip','▯','Classic strip'],['grid','▦','2 × 2 grid'],['wide','▤','Wide grid'],['film','▥','Film row'],['mosaic','▧','Mosaic']];
-  $('.layout-picker',layoutPanel).innerHTML=layoutOptions.map(([id,icon,label])=>`<button type="button" class="layout-choice${id==='strip'?' active':''}" data-layout="${id}"><span>${icon}</span>${label}</button>`).join('');
-  $$<HTMLButtonElement>('.layout-choice',layoutPanel).forEach(b=>{b.type='button';b.setAttribute('aria-pressed',String(b.classList.contains('active')));b.addEventListener('click',()=>{if(isLayoutName(b.dataset.layout))selectedLayout=b.dataset.layout;$$<HTMLButtonElement>('.layout-choice',layoutPanel).forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active))});updateLiveFilter();renderStrip()})});
-  const decoratePanel=document.createElement('section');decoratePanel.className='decorate-panel';decoratePanel.innerHTML='<div class="decorate-heading"><span class="option-label">ADD A LITTLE EXTRA</span><button class="clear-stickers" type="button">Clear stickers</button></div><div class="design-picker" aria-label="Decorative design"></div><div class="decorate-heading sticker-heading"><span class="option-label">STICKERS · DRAG TO MOVE</span></div><div class="sticker-picker" aria-label="Add a sticker"></div>';
-  const designOptions=[['none','None'],['sparkles','✦ Sparkles'],['hearts','♡ Hearts'],['flowers','✿ Flowers']];
-  $('.design-picker',decoratePanel).innerHTML=designOptions.map(([id,label])=>`<button type="button" class="design-choice${id==='none'?' active':''}" data-design="${id}">${label}</button>`).join('');
-  [['✨','Sparkle'],['💖','Heart'],['🌼','Flower'],['🎀','Bow'],['⭐','Star'],['🧸','Bear'],['🌈','Rainbow'],['🍒','Cherries']].forEach(([emoji,label])=>{const b=document.createElement('button');b.type='button';b.className='sticker-choice';b.textContent=emoji;b.title='Add '+label;b.setAttribute('aria-label','Add '+label+' sticker');$('.sticker-picker',decoratePanel).append(b)});
-  $$<HTMLButtonElement>('.sticker-choice',decoratePanel).forEach(b=>b.addEventListener('click',()=>{const emoji=b.textContent;if(!emoji)return;stickers.push({emoji,x:stickers.length%2?.78:.22,y:.11+(stickers.length%6)*.13,size:54});renderStrip()}));
-  $$<HTMLButtonElement>('.design-choice',decoratePanel).forEach(b=>{b.type='button';b.setAttribute('aria-pressed',String(b.classList.contains('active')));b.addEventListener('click',()=>{if(isDesignStyle(b.dataset.design))designStyle=b.dataset.design;$$<HTMLButtonElement>('.design-choice',decoratePanel).forEach(x=>{const active=x===b;x.classList.toggle('active',active);x.setAttribute('aria-pressed',String(active))});renderStrip()})});
-  $('.clear-stickers',decoratePanel).addEventListener('click',()=>{stickers=[];renderStrip()});
-  const homeSettings=$('.settings'),sectionHeads=$$<HTMLElement>('.section-head',homeSettings),themeGrid=$('#themes'),filterTray=$('#filters'),captionControls=$('.customize'),previewOptions=$('.preview-options');
-  $('.section-title',sectionHeads[0]).textContent='Choose a template';$('.section-note',sectionHeads[0]).textContent='Pick the frame for your strip';
-  $('.section-title',sectionHeads[1]).textContent='Set the mood';$('.section-note',sectionHeads[1]).textContent='Tap a filter to preview it';
-  $('.section-title',sectionHeads[2]).textContent='Add your details';$('.section-note',sectionHeads[2]).textContent='A little note for the bottom';
-  const oldCaptionPanel=parentOf($<HTMLInputElement>('#previewCaption'));oldCaptionPanel.remove();const savedDatePreview=$('#datePreview'),oldDatePanel=closestOf($<HTMLInputElement>('#previewDate'),'.date-line');oldDatePanel.remove();
-  const dateLine=document.createElement('div');dateLine.className='date-line';dateLine.innerHTML='<span class="option-label">DATE ON YOUR STRIP</span>';dateLine.append(savedDatePreview);
-  const themeSummary=parentOf($('#previewTheme')),previewRetakes=$('.preview-retakes',previewOptions),previewActions=$('.preview-actions'),previewNote=$('.tiny-note'),textColorPanel=document.createElement('div');
-  textColorPanel.className='text-color-panel';textColorPanel.innerHTML='<label class="text-color-control"><span>Caption color</span><input type="color" id="captionTextColor" value="'+themeInfo[selectedTheme].ink+'" aria-label="Choose caption text color"></label><label class="text-color-control"><span>Date &amp; time color</span><input type="color" id="dateTimeTextColor" value="'+themeInfo[selectedTheme].ink+'" aria-label="Choose date and time text color"></label>';
-  previewOptions.replaceChildren(layoutPanel,sectionHeads[0],themeGrid,themeSummary,sectionHeads[1],filterTray,sectionHeads[2],captionControls,textColorPanel,dateLine,decoratePanel,previewRetakes,previewActions,previewNote);
+  const homeSettings = $('#cameraScreen .settings');
+  const personalizeScreen = $('#personalizeScreen');
+  const captionInput = $('#caption');
+  const showDateInput = $('#showDate');
+  const personalizeStatus = $('#personalizeStatus');
+  const photoChoices = $('#previewShotDots');
+  let previewRequest = 0;
+
+  function storePrintPreferences(): void {
+    try {
+      localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ ...preferences, template: preferences.template.id }));
+    } catch { /* Personalize still works with storage disabled. */ }
+  }
+
+  function announcePrint(message: string): void {
+    personalizeStatus.textContent = message;
+  }
+
+  function createChoiceGroup<T extends { id: string; name: string }>(
+    group: HTMLElement, options: readonly T[], className: string, onSelect: (option: T) => void,
+  ): Map<T['id'], HTMLButtonElement> {
+    const choices = new Map<T['id'], HTMLButtonElement>();
+    group.setAttribute('role', 'radiogroup');
+    options.forEach((option, index) => {
+      const button = document.createElement('button');
+      button.className = className;
+      button.type = 'button';
+      button.setAttribute('role', 'radio');
+      const label = document.createElement('span');
+      label.textContent = option.name;
+      button.append(label);
+      button.addEventListener('click', () => onSelect(option));
+      button.addEventListener('keydown', event => {
+        const offset = ['ArrowLeft', 'ArrowUp'].includes(event.key) ? -1 : ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : 0;
+        if (!offset) return;
+        event.preventDefault();
+        const next = options[(index + offset + options.length) % options.length];
+        onSelect(next);
+        choices.get(next.id)?.focus();
+      });
+      choices.set(option.id, button);
+      group.append(button);
+    });
+    return choices;
+  }
+
+  function setChecked(choices: ReadonlyMap<string, HTMLButtonElement>, id: string): void {
+    for (const [key, button] of choices) {
+      const selected = key === id;
+      button.tabIndex = selected ? 0 : -1;
+      button.setAttribute('aria-checked', String(selected));
+    }
+  }
   homeSettings.classList.remove('hidden');$('#cameraScreen').classList.add('camera-only');document.body.classList.add('camera-fit');$('.app-shell').classList.add('camera-fit');homeSettings.classList.add('studio-settings');
   homeSettings.innerHTML=`<h2 class="studio-panel-title">Settings</h2><section class="setup-group timing-group" aria-label="Countdown and timing"><div class="timing-controls" id="timingControls"><fieldset class="capture-setting countdown-setting"><legend>Countdown</legend><div class="countdown-options"><label><input class="visually-hidden" type="radio" name="studioCountdown" value="0"><span>Off</span></label><label><input class="visually-hidden" type="radio" name="studioCountdown" value="3" checked><span>3 sec</span></label><label><input class="visually-hidden" type="radio" name="studioCountdown" value="5"><span>5 sec</span></label><label><input class="visually-hidden" type="radio" name="studioCountdown" value="10"><span>10 sec</span></label></div></fieldset><div class="studio-selects"><label class="capture-setting">Number of photos<select id="photoCountSelect"><option value="2">2 photos</option><option value="4" selected>4 photos</option></select></label><label class="capture-setting">Time between shots<select id="shotIntervalSelect"><option value="1">1 second</option><option value="2" selected>2 seconds</option><option value="3">3 seconds</option></select></label></div></div></section><section class="setup-group frame-setting" aria-labelledby="frameHeading"><h3 class="setup-group-heading" id="frameHeading">Frame</h3><div id="setupFrameChoices" class="setup-frame-choices"></div></section><section class="setup-group mood-setting" aria-labelledby="moodHeading"><h3 class="setup-group-heading" id="moodHeading">Mood</h3><div id="setupMoodChoices" class="setup-mood-choices"></div></section>`;
+  // Keep the selects consumed by the existing flow, while exposing accessible radio chips.
+  function makeSetupRadioChips(selectId:string,name:string,legendText:string,values:string[],labels:string[]):void{
+    const select=$<HTMLSelectElement>('#'+selectId),control=select.parentElement,fieldset=document.createElement('fieldset'),legend=document.createElement('legend'),group=document.createElement('div');
+    fieldset.className='capture-setting setup-radio-setting';legend.textContent=legendText;group.className='setup-radio-options';
+    select.classList.add('visually-hidden');select.setAttribute('aria-hidden','true');select.tabIndex=-1;
+    values.forEach((value,index)=>{const label=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span');input.className='visually-hidden';input.type='radio';input.name=name;input.value=value;input.checked=select.value===value;text.textContent=labels[index];label.append(input,text);group.append(label);input.addEventListener('change',()=>{if(!input.checked)return;select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}))})});
+    control?.replaceWith(fieldset);fieldset.append(legend,select,group);
+  }
+  makeSetupRadioChips('photoCountSelect','setupPhotoCount','Number of photos',['2','4'],['2','4']);
+  makeSetupRadioChips('shotIntervalSelect','setupShotInterval','Time between shots',['1','2','3'],['1s','2s','3s']);
   const oldStudioStatus=$('.camera-under .status');
   shutter.innerHTML='<span class="start-button-label">Start</span>';$('.camera-under').remove();
   const cameraStartSlot=$<HTMLElement>('#cameraStartSlot'),startSummary=document.createElement('p');
   startSummary.className='capture-summary';startSummary.id='captureSummary';startSummary.textContent='4 photos \u00b7 3s countdown \u00b7 2s apart \u00b7 or press Space';
   const cancelSessionButton=document.createElement('button');cancelSessionButton.type='button';cancelSessionButton.className='cancel-session-btn';cancelSessionButton.id='cancelSession';cancelSessionButton.hidden=true;cancelSessionButton.textContent='Cancel session';
-  cameraStartSlot.append(shutter,startSummary,cancelSessionButton,oldStudioStatus);
+  const cheeseNote=document.createElement('span');cheeseNote.className='setup-cheese-note';cheeseNote.setAttribute('aria-hidden','true');cheeseNote.innerHTML='<svg viewBox="0 0 40 28" fill="none"><path d="M33 24C26 17 20 12 8 8m0 0 4 8M8 8l9-2"/></svg><span>say cheese!</span>';cameraStartSlot.append(cheeseNote);
+  const startSummaryRow=document.createElement('div');startSummaryRow.className='setup-summary-row';startSummaryRow.append(startSummary,cheeseNote);
+  cameraStartSlot.append(shutter,startSummaryRow,cancelSessionButton,oldStudioStatus);
   const studioProgress=document.createElement('section');studioProgress.className='studio-progress';studioProgress.setAttribute('aria-label','Photo strip preview');studioProgress.innerHTML='<div class="progress-row"><span class="progress-text" id="progressText" aria-live="polite" aria-atomic="true">Photo 1 of 4</span><span class="shot-progress-dots" id="shotProgressDots" aria-hidden="true"></span></div><div class="shot-dots" id="shotDots" aria-label="Live photo strip preview"></div>';
+  const stripTape=document.createElement('span');stripTape.className='setup-strip-tape';stripTape.setAttribute('aria-hidden','true');
+  const stripCaption=document.createElement('span');stripCaption.className='setup-strip-caption';stripCaption.setAttribute('aria-hidden','true');stripCaption.textContent='Snappy Baby';
+  const stripWrapper=document.createElement('div');stripWrapper.className='setup-strip-wrap';const setupShotDots=$<HTMLDivElement>('#shotDots',studioProgress);setupShotDots.replaceWith(stripWrapper);stripWrapper.append(setupShotDots,stripTape,stripCaption);
   homeSettings.classList.add('studio-settings','setup-settings-card');
   const title=document.createElement('h2');title.className='studio-panel-title';title.textContent='Settings';
   const timingGroup=$('.timing-group',homeSettings);
   homeSettings.replaceChildren(title,timingGroup,$('.frame-setting',homeSettings),$('.mood-setting',homeSettings));
-  const quickFrameRow=document.createElement('div');quickFrameRow.className='setup-frame-choices';quickFrameRow.innerHTML='<button type="button" class="start-template-choice" data-theme="classic" aria-pressed="false">Classic</button><button type="button" class="start-template-choice" data-theme="minimal" aria-pressed="false">Modern</button><button type="button" class="start-template-choice" data-theme="film" aria-pressed="false">Film</button>';const homeTemplateButtons=$$<HTMLButtonElement>('.start-template-choice',quickFrameRow);homeTemplateButtons.forEach(button=>{const active=button.dataset.theme===selectedTheme;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active))});const clonedFilterTray=filterTray.cloneNode(true);if(!(clonedFilterTray instanceof HTMLElement))throw new Error('Could not clone filter controls.');const homeFilterTray=clonedFilterTray;homeFilterTray.removeAttribute('id');homeFilterTray.classList.add('start-filter-tray');const favoriteFilters:Filter[]=['original','bw','vintage','warm','soft','rose','lavender','golden'];$$<HTMLButtonElement>('.filter-chip',homeFilterTray).forEach(chip=>{if(!isFilter(chip.dataset.filter)||!favoriteFilters.includes(chip.dataset.filter)){chip.remove();return}chip.type='button';const active=chip.dataset.filter===selectedFilter;chip.classList.toggle('active',active);chip.setAttribute('aria-pressed',String(active))});$('#setupFrameChoices',homeSettings).replaceWith(quickFrameRow);$('#setupMoodChoices',homeSettings).append(homeFilterTray);
+  const setupTemplateGroup = $('#setupFrameChoices', homeSettings);
+  setupTemplateGroup.setAttribute('aria-labelledby', 'frameHeading');
+  const setupMoodGroup = $('#setupMoodChoices', homeSettings);
+  const setupMoodList = document.createElement('div');
+  setupMoodList.className = 'filters start-filter-tray';
+  setupMoodList.setAttribute('aria-labelledby', 'moodHeading');
+  setupMoodGroup.append(setupMoodList);
+  const studioTemplates = createChoiceGroup(setupTemplateGroup, TEMPLATES, 'start-template-choice', selectTemplate);
+  const studioMoods = createChoiceGroup(setupMoodList, MOODS, 'filter-chip', selectMood);
+  const personalizeTemplates = createChoiceGroup($('#themes'), TEMPLATES, 'personalize-tile', selectTemplate);
+  const personalizeMoods = createChoiceGroup($('#filters'), MOODS, 'personalize-tile', selectMood);
   $('#cameraScreen').append(studioProgress);$('.app-shell').classList.add('setup-layout');
   const trustLine=document.createElement('p');trustLine.className='studio-trust-line';trustLine.innerHTML='Photos stay in your browser unless you choose to download or share them. <a href="#privacyPolicyDialog" id="studioPrivacyLink" aria-haspopup="dialog">Privacy</a>';$('.footer').replaceChildren(trustLine);
   const cameraShell=$('.camera-shell'),cameraView=$<HTMLElement>('#cameraView');
+  const setupCameraArtwork=document.createElement('div');setupCameraArtwork.className='setup-camera-artwork';setupCameraArtwork.setAttribute('aria-hidden','true');setupCameraArtwork.innerHTML='<svg class="setup-curtain" viewBox="0 0 600 78" preserveAspectRatio="none"><path d="M0 0H600V52Q590 69 580 52Q570 69 560 52Q550 69 540 52Q530 69 520 52Q510 69 500 52Q490 69 480 52Q470 69 460 52Q450 69 440 52Q430 69 420 52Q410 69 400 52Q390 69 380 52Q370 69 360 52Q350 69 340 52Q330 69 320 52Q310 69 300 52Q290 69 280 52Q270 69 260 52Q250 69 240 52Q230 69 220 52Q210 69 200 52Q190 69 180 52Q170 69 160 52Q150 69 140 52Q130 69 120 52Q110 69 100 52Q90 69 80 52Q70 69 60 52Q50 69 40 52Q30 69 20 52Q10 69 0 52Z" fill="currentColor"/><path d="M0 52Q10 69 20 52Q30 69 40 52Q50 69 60 52Q70 69 80 52Q90 69 100 52Q110 69 120 52Q130 69 140 52Q150 69 160 52Q170 69 180 52Q190 69 200 52Q210 69 220 52Q230 69 240 52Q250 69 260 52Q270 69 280 52Q290 69 300 52Q310 69 320 52Q330 69 340 52Q350 69 360 52Q370 69 380 52Q390 69 400 52Q410 69 420 52Q430 69 440 52Q450 69 460 52Q470 69 480 52Q490 69 500 52Q510 69 520 52Q530 69 540 52Q550 69 560 52Q570 69 580 52Q590 69 600 52" fill="none" stroke="var(--line)" stroke-width="4"/></svg><svg class="setup-film-rail" viewBox="0 0 600 600" preserveAspectRatio="none"><path d="M10 0H38V600H10ZM562 0H590V600H562Z" fill="currentColor" opacity=".78"/><path d="M17 20h14v12H17zm0 36h14v12H17zm0 36h14v12H17zm0 36h14v12H17zm0 36h14v12H17zm0 36h14v12H17zm0 36h14v12H17zm0 36h14v12H17zm0 36h14v12H17zm0 36h14v12H17zm0 36h14v12H17zm0 36h14v12H17zm0 36h14v12H17zm0 36h14v12H17zm0 36h14v12H17zm0 36h14v12H17zm0 36h14v12H17zm545-540h14v12h-14zm0 36h14v12h-14zm0 36h14v12h-14zm0 36h14v12h-14zm0 36h14v12h-14zm0 36h14v12h-14zm0 36h14v12h-14zm0 36h14v12h-14zm0 36h14v12h-14zm0 36h14v12h-14zm0 36h14v12h-14zm0 36h14v12h-14zm0 36h14v12h-14zm0 36h14v12h-14zm0 36h14v12h-14zm0 36h14v12h-14zm0 36h14v12h-14z" fill="var(--card)"/></svg>';cameraView.append(setupCameraArtwork);
+  const setupCurtainBand=document.createElement('div');setupCurtainBand.className='setup-curtain-band';setupCurtainBand.setAttribute('aria-hidden','true');const curtainSvg=setupCameraArtwork.querySelector('.setup-curtain');if(curtainSvg)setupCurtainBand.append(curtainSvg);setupCameraArtwork.className='setup-film-artwork';
+  const setupFilmFrame=document.createElement('div');setupFilmFrame.className='setup-film-frame';cameraView.replaceWith(setupFilmFrame);setupFilmFrame.append(cameraView,setupCameraArtwork);cameraShell.insertBefore(setupCurtainBand,setupFilmFrame);
+  const setupHeart=document.createElement('span');setupHeart.className='setup-heart-doodle';setupHeart.setAttribute('aria-hidden','true');setupHeart.innerHTML='<svg viewBox="0 0 32 32" fill="none"><path d="M16 27S3 19 4 10c1-6 9-7 12-1 3-6 11-5 12 1 1 9-12 17-12 17Z"/></svg>';cameraShell.append(setupHeart);
   const cameraControlToolbar=$<HTMLDivElement>('.camera-overlay-controls',cameraView);cameraControlToolbar.classList.add('camera-control-toolbar');cameraControlToolbar.setAttribute('role','group');cameraView.appendChild(cameraControlToolbar);
-  $$<HTMLButtonElement>('.filter-chip').forEach(button=>{button.type='button';button.setAttribute('aria-pressed',String(button.dataset.filter===selectedFilter))});
   
   const countdownChoices=$$<HTMLInputElement>('input[name="studioCountdown"]',homeSettings);
   function updateSessionSummary():void{$('#captureSummary').textContent=photoCount+' photos \u00b7 '+(countdownSeconds?countdownSeconds+'s countdown':'off countdown')+' \u00b7 '+shotInterval+'s apart \u00b7 or press Space';$('#shotCountLabel').textContent=photoCount+' shots \u00b7 '+(countdownSeconds?countdownSeconds+'s':'off')}
@@ -172,42 +247,71 @@ function errorName(error: unknown): string | undefined {
   $('#settingsFocus').addEventListener('click',()=>$<HTMLInputElement>('input[name="studioCountdown"]:checked',timingGroup).focus());
   setCountdown(String(countdownSeconds));updateProgress(0);updateFlashControl();cameraView.classList.toggle('flash-enabled',flashEnabled);cameraShell.classList.toggle('flash-enabled',flashEnabled);
   const finePointer=window.matchMedia('(hover:hover) and (pointer:fine)');cameraShell.addEventListener('pointermove',event=>{if(!finePointer.matches)return;const rect=cameraShell.getBoundingClientRect(),x=(event.clientX-rect.left)/rect.width-.5,y=(event.clientY-rect.top)/rect.height-.5;cameraShell.style.setProperty('--tilt-x',(x*2.2)+'deg');cameraShell.style.setProperty('--tilt-y',(-y*2.2)+'deg')});cameraShell.addEventListener('pointerleave',()=>{cameraShell.style.setProperty('--tilt-x','0deg');cameraShell.style.setProperty('--tilt-y','0deg')});
-  function getBasePhotoFilter():string{return selectedLayout==='strip'&&selectedTheme==='classic'?'grayscale(1) contrast(1.12) brightness(.94)':selectedTheme==='midnight'?'contrast(1.08) saturate(1.1) brightness(.92)':'none'}
-  function getCombinedFilter(name:Filter):string{return[getBasePhotoFilter(),filterCss[name]].filter(value=>value!=='none').join(' ')||'none'}
-  function updateLiveFilter():void{video.style.setProperty('--live-filter',getCombinedFilter(selectedFilter))}
-  function selectFilter(name:Filter):void{
-    selectedFilter=name;
-    $$<HTMLButtonElement>('.filter-chip').forEach(button=>{
-      const active=button.dataset.filter===name;
-      button.classList.toggle('active',active);
-      button.setAttribute('aria-pressed',String(active));
-    });
-    $('#shotDots').dataset.mood=name;$('#previewShotDots').dataset.mood=name;
-    const activeChip=$$<HTMLButtonElement>('.filter-chip',homeFilterTray).find(button=>button.dataset.filter===name);
-    if(activeChip){
-      const trayRect=homeFilterTray.getBoundingClientRect(),chipRect=activeChip.getBoundingClientRect();
-      const scrollDelta=chipRect.left<trayRect.left?chipRect.left-trayRect.left:chipRect.right>trayRect.right?chipRect.right-trayRect.right:0;
-      if(scrollDelta)homeFilterTray.scrollBy({left:scrollDelta,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
-    }
-    cameraView.dataset.mood=name;
-    updateLiveFilter();
-    if(photos.length)renderStrip();
+  function updateLiveFilter(): void {
+    video.style.setProperty('--live-filter', getFilterCss(preferences.mood));
   }
 
-  $$<HTMLButtonElement>('.filter-chip',homeFilterTray).forEach(b=>b.addEventListener('click',()=>{if(isFilter(b.dataset.filter))selectFilter(b.dataset.filter)}));
-  homeTemplateButtons.forEach(b=>b.addEventListener('click',()=>{const name=b.dataset.theme;if(!isThemeName(name))return;selectTheme(name);toast(themeInfo[name].name+' selected for your next collage')}));
-  function selectTheme(name:ThemeName):void{selectedTheme=name;themeButtons.forEach(b=>{const active=b.dataset.theme===name;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});homeTemplateButtons.forEach(b=>{const active=b.dataset.theme===name;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active))});cameraView.dataset.frame=name;const frameStyle=name==='minimal'?'modern':name==='film'?'film':'classic';$('#shotDots').dataset.frame=frameStyle;$('#previewShotDots').dataset.frame=frameStyle;updateLiveFilter();$('#previewTheme').textContent=themeInfo[name].name;if(!customCaptionColor)$<HTMLInputElement>('#captionTextColor').value=themeInfo[name].ink;if(!customDateTimeColor)$<HTMLInputElement>('#dateTimeTextColor').value=themeInfo[name].ink;if(photos.length)renderStrip()}
+  function syncPrintOptions(): void {
+    const { template, mood, caption, date } = preferences;
+    setChecked(studioTemplates, template.id);
+    setChecked(personalizeTemplates, template.id);
+    setChecked(studioMoods, mood);
+    setChecked(personalizeMoods, mood);
+    if (captionInput.value !== caption) captionInput.value = caption;
+    showDateInput.checked = date;
+    $('#datePreview').textContent = date ? localPrintDate(capturedAt) : '';
+    cameraView.dataset.frame = template.frame === 'modern' ? 'minimal' : template.frame;
+    cameraView.dataset.mood = mood;
+    const shotDots = $('#shotDots');
+    shotDots.dataset.frame = template.frame;
+    shotDots.dataset.mood = mood;
+    shotDots.style.setProperty('--preview-filter', getFilterCss(mood));
+    photoChoices.style.setProperty('--preview-filter', getFilterCss(mood));
+    updateLiveFilter();
+  }
+
+  function updatePrintOptions(): void {
+    syncPrintOptions();
+    storePrintPreferences();
+    if (!personalizeScreen.hidden) queuePreview();
+  }
+
+  function selectTemplate(template: PrintTemplate): void {
+    preferences.template = template;
+    updatePrintOptions();
+    announcePrint(template.name + ' template selected.');
+  }
+
+  function selectMood(mood: typeof MOODS[number]): void {
+    preferences.mood = mood.id;
+    updatePrintOptions();
+    announcePrint(mood.name + ' mood selected.');
+  }
   function setStatus(text:string):void{$('#status').textContent=text}
   function toast(text:string):void{const t=$('#toast');t.textContent=text;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
   let cameraAttempt=0;
-  function stopCamera():void{stopCameraStream(stream);stream=null;video.srcObject=null}
+  function stopCamera():void{video.pause();stopCameraStream(stream);stream=null;video.srcObject=null}
   async function prepareCamera(attempt:number):Promise<boolean>{const cameraStream=await requestCameraStream(facing);if(attempt!==cameraAttempt){stopCameraStream(cameraStream);throw new Error('Camera setup was cancelled.')}stream=cameraStream;await playCameraStream(video,cameraStream,facing);if(attempt!==cameraAttempt)throw new Error('Camera setup was cancelled.');fallback.classList.add('hidden');$('#cameraStatus').textContent='LIVE';updateLiveFilter();return true}
   async function startCamera():Promise<boolean>{const attempt=++cameraAttempt;try{return await prepareCamera(attempt)}catch{if(attempt===cameraAttempt){stopCamera();$('#cameraStatus').textContent='STUDIO VIEW';fallback.classList.remove('hidden');video.classList.add('hidden')}return false}}
+  async function startRetakeCamera(signal: AbortSignal): Promise<void> {
+    const attempt = ++cameraAttempt;
+    let cancel: () => void = () => {};
+    const cancelled = new Promise<never>((_, reject) => {
+      cancel = () => reject(new DOMException('Retake canceled.', 'AbortError'));
+      if (signal.aborted) cancel();
+      else signal.addEventListener('abort', cancel, { once: true });
+    });
+    try {
+      await withTimeout(Promise.race([prepareCamera(attempt), cancelled]), 8000, 'Camera startup');
+    } finally {
+      signal.removeEventListener('abort', cancel);
+    }
+  }
   const switchCamera=$<HTMLButtonElement>('#switchCamera');
   const frontCameraIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="10" r="2.4"/><path d="M7.5 18c.8-2.3 2.3-3.5 4.5-3.5s3.7 1.2 4.5 3.5"/></svg>',rearCameraIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="4"/><circle cx="12" cy="12.5" r="1.5"/><path d="M7 5V3h4v2"/></svg>';
   function updateSwitchCameraLabel():void{const next=facing==='user'?'rear':'front';setControlIcon(switchCamera,facing==='user'?frontCameraIcon:rearCameraIcon,'Switch to '+next+' camera')}
   updateSwitchCameraLabel();switchCamera.addEventListener('click',async()=>{facing=facing==='user'?'environment':'user';updateSwitchCameraLabel();stopCamera();await startCamera();toast(facing==='user'?'Front camera':'Rear camera')});
-const shotPoses=['Smile naturally','Look just above the lens','Try a peace sign','Silly face!'];let poseCoachTimer:ReturnType<typeof setTimeout>|null=null;function showPoseSuggestion(text:string):void{const tip=$('#poseTip');$('#poseTipText').textContent=text;tip.classList.remove('is-visible');void tip.offsetWidth;tip.classList.add('is-visible');if(poseCoachTimer)clearTimeout(poseCoachTimer);poseCoachTimer=setTimeout(()=>tip.classList.remove('is-visible'),3800)}function startPoseCoach():void{showPoseSuggestion(shotPoses[0])}
+const shotPoses=['Smile naturally','Look just above the lens','Try a peace sign','Silly face!'];let poseCoachTimer:ReturnType<typeof setTimeout>|null=null;function stopPoseCoach():void{if(poseCoachTimer)clearTimeout(poseCoachTimer);poseCoachTimer=null;$('#poseTip').classList.remove('is-visible')}function showPoseSuggestion(text:string):void{const tip=$('#poseTip');$('#poseTipText').textContent=text;tip.classList.remove('is-visible');void tip.offsetWidth;tip.classList.add('is-visible');if(poseCoachTimer)clearTimeout(poseCoachTimer);poseCoachTimer=setTimeout(()=>tip.classList.remove('is-visible'),3800)}function startPoseCoach():void{showPoseSuggestion(shotPoses[0])}
   function sound(freq=880,duration=.09):void{if(!soundEnabled)return;try{audioContext=audioContext||new(window.AudioContext||window.webkitAudioContext)();const o=audioContext.createOscillator(),g=audioContext.createGain();o.connect(g);g.connect(audioContext.destination);o.frequency.value=freq;o.type='sine';g.gain.setValueAtTime(.035,audioContext.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);o.start();o.stop(audioContext.currentTime+duration)}catch(error){console.warn('Audio feedback is unavailable:',error)}}
   function playShutterSound():void{if(!soundEnabled)return;try{audioContext=audioContext||new(window.AudioContext||window.webkitAudioContext)();if(audioContext.state==='suspended')void audioContext.resume();const now=audioContext.currentTime,oscillator=audioContext.createOscillator(),toneGain=audioContext.createGain(),noiseBuffer=audioContext.createBuffer(1,Math.ceil(audioContext.sampleRate*.065),audioContext.sampleRate),noiseData=noiseBuffer.getChannelData(0);for(let i=0;i<noiseData.length;i++)noiseData[i]=(Math.random()*2-1)*(1-i/noiseData.length);const noise=audioContext.createBufferSource(),filter=audioContext.createBiquadFilter(),noiseGain=audioContext.createGain();noise.buffer=noiseBuffer;filter.type='lowpass';filter.frequency.setValueAtTime(2600,now);noise.connect(filter);filter.connect(noiseGain);noiseGain.connect(audioContext.destination);noiseGain.gain.setValueAtTime(.0001,now);noiseGain.gain.exponentialRampToValueAtTime(.075,now+.004);noiseGain.gain.exponentialRampToValueAtTime(.0001,now+.065);oscillator.type='triangle';oscillator.frequency.setValueAtTime(1350,now);oscillator.frequency.exponentialRampToValueAtTime(360,now+.055);oscillator.connect(toneGain);toneGain.connect(audioContext.destination);toneGain.gain.setValueAtTime(.0001,now);toneGain.gain.exponentialRampToValueAtTime(.04,now+.003);toneGain.gain.exponentialRampToValueAtTime(.0001,now+.06);noise.start(now);noise.stop(now+.07);oscillator.start(now);oscillator.stop(now+.065)}catch(error){console.warn('Shutter sound is unavailable:',error)}}
   function wait(ms:number):Promise<void>{
@@ -217,26 +321,14 @@ const shotPoses=['Smile naturally','Look just above the lens','Try a peace sign'
   function waitForSession(ms:number,signal:AbortSignal):Promise<void>{return new Promise((resolve,reject)=>{if(signal.aborted){reject(new DOMException('Session canceled.','AbortError'));return}const finish=()=>{signal.removeEventListener('abort',cancel);resolve()},timer=setTimeout(finish,ms),cancel=()=>{clearTimeout(timer);signal.removeEventListener('abort',cancel);reject(new DOMException('Session canceled.','AbortError'))};signal.addEventListener('abort',cancel,{once:true})})}
   function runPrintFeed():Promise<void>{
     const paper=$('.print-paper'),reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    paper.style.removeProperty('clip-path');
-    if(reducedMotion){
-      paper.style.transform='rotate(-2deg)';
-      printTitle.textContent='Your little keepsake is ready.';
-      printSubtitle.textContent='Fresh from the booth, just for you.';
-      printTheater.classList.add('print-complete');
-      printStatus.textContent='Your photo strip is ready';
-      setCurrentStep('done');
-      return Promise.resolve();
-    }
-    const beats:[number,number][]=[[0,-100],[.12,-100],[.2,-82],[.28,-82],[.38,-58],[.46,-58],[.57,-34],[.65,-34],[.76,-12],[.86,3],[.93,-1],[1,0]],start=performance.now(),duration=3600;
+    if(reducedMotion){paper.style.transform='none';paper.style.opacity='1';return Promise.resolve()}
+    const start=performance.now(),duration=650;
     return new Promise<void>(resolve=>{
       const frame:FrameRequestCallback=now=>{
-        const time=Math.min(1,(now-start)/duration);
-        let index=1;
-        while(index<beats.length-1&&time>beats[index][0])index++;
-        const [startTime,startY]=beats[index-1],[endTime,endY]=beats[index],segment=(time-startTime)/(endTime-startTime),ease=segment*segment*(3-2*segment);
-        paper.style.transform='translateY('+((startY+(endY-startY)*ease).toFixed(2))+'%)';
-        if(time<1)requestAnimationFrame(frame);
-        else{paper.style.transform='rotate(-2deg)';resolve()}
+        const progress=Math.min(1,(now-start)/duration),eased=1-Math.pow(1-progress,3);
+        paper.style.transform='translateY('+((-82+82*eased).toFixed(2))+'%)';
+        paper.style.opacity=String(eased);
+        if(progress<1)requestAnimationFrame(frame);else resolve();
       };
       requestAnimationFrame(frame);
     });
@@ -261,12 +353,9 @@ const shotPoses=['Smile naturally','Look just above the lens','Try a peace sign'
       dot.className='shot-progress-dot'+(Boolean(photos[index])?' is-filled':'')+(index===currentIndex?' is-current':'');
       return dot;
     }));
-    [$('#shotDots'),$('#previewShotDots')].forEach(thumbs=>{
-      thumbs.style.setProperty('--shot-count',String(photoCount));
-      thumbs.style.setProperty('--preview-filter',getCombinedFilter(selectedFilter));
-      thumbs.dataset.frame=selectedTheme==='minimal'?'modern':selectedTheme==='film'?'film':'classic';
-      thumbs.dataset.mood=selectedFilter;
-      thumbs.replaceChildren(...Array.from({length:photoCount},(_,index)=>{
+    const thumbs = $('#shotDots');
+    thumbs.style.setProperty('--shot-count', String(photoCount));
+    thumbs.replaceChildren(...Array.from({length:photoCount},(_,index)=>{
         const captured=Boolean(photos[index]),current=index===currentIndex&&!captured,thumb=document.createElement('button');
         thumb.type='button';
         thumb.className='shot-thumbnail'+(captured?' captured':'')+(current?' is-current':'');
@@ -290,78 +379,114 @@ const shotPoses=['Smile naturally','Look just above the lens','Try a peace sign'
         }
         thumb.addEventListener('click',()=>{const source=photos[index];if(captured&&source)openPhotoZoom(source,index,thumb)});
         return thumb;
-      }));
-    });
+    }));
   }
   function requireCanvasContext(canvas:HTMLCanvasElement):CanvasRenderingContext2D{const context=canvas.getContext('2d');if(!context)throw new Error('A 2D canvas context is not available.');return context}
   async function capture():Promise<string>{
-    const canvas=document.createElement('canvas'),width=video.videoWidth||800,height=video.videoHeight||1000;
+    const videoWidth=video.videoWidth||800,videoHeight=video.videoHeight||1000;
+    const sourceWidth=videoWidth,sourceHeight=videoHeight,scale=Math.min(1,1200/Math.max(sourceWidth,sourceHeight)),width=Math.max(1,Math.round(sourceWidth*scale)),height=Math.max(1,Math.round(sourceHeight*scale)),canvas=document.createElement('canvas');
     canvas.width=width;canvas.height=height;const context=requireCanvasContext(canvas);
     if(video.videoWidth){if(facing==='user'){context.translate(width,0);context.scale(-1,1)}context.drawImage(video,0,0,width,height)}else{const background=context.createLinearGradient(0,0,width,height);background.addColorStop(0,'#ead8ce');background.addColorStop(.56,'#f5e6dc');background.addColorStop(1,'#cad8cf');context.fillStyle=background;context.fillRect(0,0,width,height);context.fillStyle='#f3eee5';context.beginPath();context.ellipse(width*.5,height*.85,width*.34,height*.35,0,0,Math.PI*2);context.fill();context.fillStyle='#d5a087';context.beginPath();context.ellipse(width*.5,height*.39,width*.18,height*.2,0,0,Math.PI*2);context.fill();context.fillStyle='#44352f';context.beginPath();context.ellipse(width*.5,height*.3,width*.2,height*.14,Math.PI,0,Math.PI);context.fill();context.fillStyle='#f4f0e7';context.fillRect(width*.42,height*.57,width*.16,height*.16)}
     const thumbnail=document.createElement('canvas');thumbnail.width=320;thumbnail.height=400;const thumbnailContext=requireCanvasContext(thumbnail);thumbnailContext.drawImage(canvas,0,0,thumbnail.width,thumbnail.height);
-    const blob=await withTimeout(new Promise<Blob>((resolve,reject)=>{try{canvas.toBlob(result=>result?resolve(result):reject(new Error('The captured photo could not be encoded.')),'image/jpeg',.9)}catch(error){reject(error)}}),8000,'Photo capture');
-    const source=URL.createObjectURL(blob);photoThumbnailCache.set(source,thumbnail);void loadPhoto(source,blob).catch(error=>console.error('[booth error] background photo decode',error));
+    const bitmapTask='createImageBitmap'in window?createImageBitmap(canvas):undefined;
+    const blob=await canvasToBlob(canvas,'image/jpeg',.9);
+    if(!blob)throw new Error('The captured photo could not be encoded.');
+    const source=URL.createObjectURL(blob);photoThumbnailCache.set(source,thumbnail);void loadPhoto(source,blob,bitmapTask).catch(error=>console.error('[booth error] background photo decode',error));
     return source;
   }
   async function showPrintTheater():Promise<void>{
-    const theater=$('#printTheater'),paper=$('.print-paper'),title=$('.print-title h2'),subtitle=$('.print-title p'),printStatus=$<HTMLElement>('#printStatus');
-    $('.preview-card',$('#previewModal')).scrollTop=0;
-    paper.classList.remove('released');
-    paper.style.setProperty('clip-path','inset(0 0 100% 0 round 2px)','important');
-    paper.style.transform='';paper.style.filter='';
-    paper.style.removeProperty('--paper-shadow-y');paper.style.removeProperty('--paper-shadow-blur');paper.style.removeProperty('--paper-shadow-alpha');
-    title.classList.remove('print-ready-title');subtitle.classList.remove('print-ready-subtitle');
-    title.textContent='Making your keepsake';subtitle.textContent='Your photos are on their way.';
-    const stripCanvas=$<HTMLCanvasElement>('#stripCanvas'),printStage=$('.strip-stage');
-    theater.classList.remove('feeding','printed','released','print-complete','has-error');
+    const theater=$('#printTheater'),paper=$('.print-paper'),title=$('.print-title h1'),subtitle=$('.print-title p'),printStatus=$<HTMLElement>('#printStatus'),cameraScreen=$('#cameraScreen'),stripImage=$<HTMLImageElement>('#printStripImage');
+    const buildId=++resultBuildId;
+    if(resultDeadline)clearTimeout(resultDeadline);
+    hidePersonalize();
+    cameraScreen.hidden=true;
+    if(stripObjectUrl){stripImage.removeAttribute('src');revokeResultUrl()}
+    stripImage.hidden=true;paper.style.transform='translateY(-82%)';paper.style.opacity='0';
+    title.textContent='Your keepsake is ready.';subtitle.textContent='Fresh from the booth.';
+    theater.classList.remove('feeding','printed','released','print-complete','has-error');theater.classList.add('is-building');
     $('#printErrorActions').hidden=true;
-    theater.classList.add('open','processing');theater.setAttribute('aria-hidden','false');
+    theater.hidden=false;theater.classList.add('open','processing');theater.setAttribute('aria-hidden','false');
+    $('.print-theater-inner', theater).prepend(stepper);
+    setScreenVisibility('booth', false);
     document.body.classList.add('is-printing');
-    printStatus.textContent='Developing your strip…';
-    title.textContent='Developing your strip…';subtitle.textContent='Your photos are on their way.';
-    $('.print-paper',theater).replaceChildren(stripCanvas);
-    const renderTask=renderStrip();
-    theater.classList.remove('processing');theater.classList.add('feeding');
-    const feedTask=runPrintFeed();
-    try{
-      await withTimeout(Promise.all([renderTask,feedTask]),8000,'Preparing your keepsake');
-      if(renderError)throw renderError;
-    }catch(error){
+    printStatus.textContent='Developing your strip...';
+    setCurrentStep('done');
+    const failBuild=(error:unknown):void=>{
+      if(buildId!==resultBuildId||theater.classList.contains('has-error'))return;
       console.error('[booth error] Preparing your keepsake failed',error);
-      theater.classList.remove('feeding','processing','printed','released','print-complete');theater.classList.add('has-error');
-      title.textContent='We couldn’t finish your strip.';subtitle.textContent='Your captured photos are safe. Try again or retake the last photo.';
-      printStatus.textContent='Your strip needs another moment. Your photos are safe.';setStatus('Your photos are safe. Try again or retake the last photo.');
-      $('#printErrorActions').hidden=false;return;
-    }
-    theater.classList.remove('feeding');theater.classList.add('printed','released');
-    paper.classList.add('released');await wait(620);
-    title.textContent='Your little keepsake is ready.';subtitle.textContent='Fresh from the booth, just for you.';
-    title.classList.add('print-ready-title');subtitle.classList.add('print-ready-subtitle');
-    await wait(420);theater.classList.add('print-complete');setStatus('');printStatus.textContent='Your photo strip is ready';
+      if(resultDeadline)clearTimeout(resultDeadline);resultDeadline=null;
+      resultBuildId++;
+      theater.classList.remove('is-building','feeding','processing','printed','released','print-complete');theater.classList.add('has-error');
+      stripImage.hidden=true;stripImage.removeAttribute('src');revokeResultUrl();invalidateStripOutput();
+      title.textContent="We couldn't finish your strip. Your photos are safe. Try again or retake the last photo.";subtitle.textContent='';
+      printStatus.textContent='';$('#printErrorActions').hidden=false;
+    };
+    stripImage.onerror=()=>failBuild(new Error('The result preview image failed to load.'));
+    const deadlineTask=new Promise<never>((_,reject)=>{resultDeadline=setTimeout(()=>{const error=new Error('Preparing your keepsake timed out after 8000ms.');failBuild(error);reject(error)},8000)});
+    const buildTask=(async()=>{
+      const renderTask=renderStrip();
+      theater.classList.remove('processing');theater.classList.add('feeding');
+      const feedTask=runPrintFeed();
+      await renderTask;
+      if(buildId!==resultBuildId) return;
+      if(renderError)throw renderError;
+      const canvas=$('#stripCanvas');
+      const previewScale=Math.min(1,1200/Math.max(canvas.width,canvas.height)),previewCanvas=document.createElement('canvas');
+      previewCanvas.width=Math.max(1,Math.round(canvas.width*previewScale));previewCanvas.height=Math.max(1,Math.round(canvas.height*previewScale));
+      const previewContext=requireCanvasContext(previewCanvas);previewContext.drawImage(canvas,0,0,previewCanvas.width,previewCanvas.height);
+      stripImage.width=previewCanvas.width;stripImage.height=previewCanvas.height;
+      const previewBlob=await withTimeout(canvasToBlob(previewCanvas,'image/webp',.92),7000,'Print preview encoding');
+      if(buildId!==resultBuildId)return;
+      if(!previewBlob)throw new Error('Canvas.toBlob returned null for the result preview.');
+      stripObjectUrl=URL.createObjectURL(previewBlob);
+      stripImage.src=stripObjectUrl;
+      try{await withTimeout(stripImage.decode(),2500,'Result image decode')}catch(error){throw new Error('The result image could not be decoded: '+String(error))}
+      if(buildId!==resultBuildId)return;
+      stripImage.hidden=false;theater.classList.remove('processing');
+      await feedTask;
+      if(buildId===resultBuildId){theater.classList.remove('is-building','feeding');theater.classList.add('printed','released','print-complete');printStatus.textContent='Your photo strip is ready';setStatus('')}
+    })();
+    try{await Promise.race([buildTask,deadlineTask]);if(buildId===resultBuildId){if(resultDeadline)clearTimeout(resultDeadline);resultDeadline=null}}
+    catch(error){failBuild(error)}
   }
   // Keep countdown, capture, retakes, and the print handoff on one flow.
-  async function session(retakeIndex?:number):Promise<void>{
+  async function session(retakeIndex?:number, returnToPersonalize = false):Promise<void>{
     if(busy)return;
     const targetIndex=retakeIndex??0,retaking=retakeIndex!==undefined&&Number.isInteger(targetIndex)&&targetIndex>=0&&targetIndex<photos.length;
     if(retakeIndex!==undefined&&!retaking)return;
     if(retaking){
-      $('#previewModal').classList.remove('open');
-      $('.strip-stage').appendChild($('#stripCanvas'));
+      hidePersonalize();
       const theater=$('#printTheater');
       theater.classList.remove('open','processing','feeding','printed','released','print-complete');
-      theater.setAttribute('aria-hidden','true');
+      resultBuildId++;if(resultDeadline)clearTimeout(resultDeadline);resultDeadline=null;
+      const resultImage=$<HTMLImageElement>('#printStripImage');resultImage.hidden=true;resultImage.removeAttribute('src');revokeResultUrl();
+      theater.hidden=true;theater.setAttribute('aria-hidden','true');$('#cameraScreen').hidden=false;
       document.body.classList.remove('is-printing');
+      setScreenVisibility('booth', true);
+      placeStepperInBooth();
       setCurrentStep('shoot');
     }
+    let retakeMessage = '';
+    let openingRetakeCamera = false;
     busy=true;activeSession=new AbortController();const sessionSignal=activeSession.signal;setStartState(retaking?'Retaking...':'Starting...',retaking?'Retaking a photo':'Photo session starting');
     cancelSessionButton.hidden=false;cancelSessionButton.disabled=false;cancelSessionButton.textContent='Cancel session';
     const captureOptions=[...timingGroup.querySelectorAll<HTMLInputElement|HTMLSelectElement>('input,select'),flashToggle,guideToggle,shotSoundToggle,$<HTMLButtonElement>('#switchCamera')];
+    if (returnToPersonalize) captureOptions.push(...studioTemplates.values(), ...studioMoods.values());
     const setCaptureControls=(disabled:boolean):void=>captureOptions.forEach(control=>control.disabled=disabled);
     setCaptureControls(true);
-    if(!retaking){clearCapturedPhotos();stripBlobCache=null;stickers=[]}
+    if(!retaking){clearCapturedPhotos();invalidateStripOutput()}
     shutter.disabled=true;updateProgress(retaking?targetIndex:0);
     try{
-      if(!stream){if(!await startCamera())throw new Error('The camera could not be restarted.');startLightingCheck()}
+      if (!stream) {
+        if (returnToPersonalize) {
+          openingRetakeCamera = true;
+          await startRetakeCamera(sessionSignal);
+          openingRetakeCamera = false;
+        } else if (!await startCamera()) {
+          throw new Error('The camera could not be restarted.');
+        }
+        startLightingCheck();
+      }
       for(let seconds=countdownSeconds;seconds>=1;seconds--){setStatus('Photo in '+seconds+'...');setStartState(seconds+'...','Countdown '+seconds);tick(seconds);await waitForSession(1000,sessionSignal)}
       $('#countdown').classList.remove('show');
       const shots=retaking?[targetIndex]:Array.from({length:photoCount},(_,index)=>index);
@@ -381,18 +506,32 @@ const shotPoses=['Smile naturally','Look just above the lens','Try a peace sign'
         }
       }
       cancelSessionButton.hidden=true;
-      stopLightingCheck();stopCamera();video.style.removeProperty('--live-filter');
-      capturedAt=new Date();
+      stopPoseCoach();stopLightingCheck();stopCamera();video.style.removeProperty('--live-filter');
+      if (!retaking) capturedAt=new Date();
       setStatus(retaking?'Photo retaken. Preparing your keepsake...':'Preparing your keepsake...');setStartState('Developing...','Developing photo strip');
       $('#progressText').textContent='All '+photoCount+' photos captured';
-      await showPrintTheater();
+      if (!retaking) openPersonalize();
+      else if (!returnToPersonalize) await showPrintTheater();
     }catch(error){
       $('#countdown').classList.remove('show');
-      if(sessionSignal.aborted){setStatus(retaking?'Retake canceled. Your photos are safe.':'Session canceled. Your captured photos are safe.')}
+      if(sessionSignal.aborted){retakeMessage = 'Retake canceled. Your original photo is still in the strip.';setStatus(retaking?'Retake canceled. Your photos are safe.':'Session canceled. Your captured photos are safe.')}
+      else if (returnToPersonalize) {
+        retakeMessage = openingRetakeCamera
+          ? 'Could not open the camera. Connect a camera or allow access in your browser, then try again.'
+          : 'Retake did not finish. Your original photo is still in the strip.';
+      }
       else{console.error('Photobooth session failed:',error);setStatus('That shot did not finish. Please try again.');toast('The photo session was interrupted. Please try again.')}
     }finally{
       cancelSessionButton.hidden=true;cancelSessionButton.disabled=false;cancelSessionButton.textContent='Cancel session';
       setCaptureControls(false);busy=false;shutter.disabled=false;setStartState('Start','Start photo session');if(activeSession?.signal===sessionSignal)activeSession=null;updateProgress(photos.length);
+      if (returnToPersonalize) {
+        cameraAttempt++;
+        stopPoseCoach();
+        stopLightingCheck();
+        stopCamera();
+        openPersonalize(targetIndex, retakeMessage);
+        if (!retakeMessage) announcePrint('Photo ' + (targetIndex + 1) + ' replaced.');
+      }
     }
   }
   shutter.addEventListener('click',()=>{setCurrentStep('shoot');void session()});
@@ -401,7 +540,7 @@ const shotPoses=['Smile naturally','Look just above the lens','Try a peace sign'
   document.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&busy){event.preventDefault();if(!cancelSessionButton.disabled)cancelSessionButton.click();return}
     if(isEditingTarget(event.target)||event.altKey||event.ctrlKey||event.metaKey||(!shortcutsPopover.hidden)||(!photoZoom.hidden)||$('#boothApp').classList.contains('hidden')||$('#printTheater').classList.contains('open'))return;
-    if($('#previewModal').classList.contains('open')&&event.key===' ')return;
+    if (!personalizeScreen.hidden || event.defaultPrevented || busy) return;
     if(event.key===' '){
       if(event.repeat||event.target instanceof HTMLButtonElement)return;
       event.preventDefault();
@@ -411,10 +550,9 @@ const shotPoses=['Smile naturally','Look just above the lens','Try a peace sign'
     }else if(event.key.toLowerCase()==='f'){
       if(!busy)flashToggle.click();
     }else if(event.key==='ArrowRight'||event.key==='ArrowLeft'){
-      const moods:Filter[]=['bw','vintage','warm','soft','rose','lavender','golden','original'];
-      const current=moods.indexOf(selectedFilter),step=event.key==='ArrowRight'?1:-1;
+      const current=MOODS.findIndex(mood => mood.id === preferences.mood),step=event.key==='ArrowRight'?1:-1;
       event.preventDefault();
-      selectFilter(moods[(current+step+moods.length)%moods.length]??'original');
+      selectMood(MOODS[(current+step+MOODS.length)%MOODS.length]);
     }
   });
   let lightingCheckTimer:ReturnType<typeof setInterval>|null=null;
@@ -434,179 +572,328 @@ const shotPoses=['Smile naturally','Look just above the lens','Try a peace sign'
   function startLightingCheck():void{if(lightingCheckTimer)clearInterval(lightingCheckTimer);checkCameraBrightness();lightingCheckTimer=setInterval(checkCameraBrightness,1800)}
   function stopLightingCheck():void{if(lightingCheckTimer)clearInterval(lightingCheckTimer);lightingCheckTimer=null;$('#lightHint').classList.add('hidden')}
   $('#dismissLightHint').addEventListener('click',()=>{lightHintDismissed=true;$('#lightHint').classList.add('hidden')});
-  updateLiveFilter();cameraView.dataset.frame='classic';cameraView.dataset.mood=selectedFilter;
-  themeButtons.forEach(b=>b.addEventListener('click',()=>{const theme=b.dataset.theme;if(isThemeName(theme))selectTheme(theme)}));
-  $$<HTMLButtonElement>('#filters .filter-chip').forEach(b=>b.addEventListener('click',()=>{if(isFilter(b.dataset.filter))selectFilter(b.dataset.filter)}));
-  let renderVersion=0,renderPromise=Promise.resolve(),renderError:unknown=null;
-  type DecodedPhoto=HTMLImageElement|ImageBitmap;
+  syncPrintOptions();
+  let renderError: unknown = null;
   const photoImageCache=new Map<string,Promise<DecodedPhoto>>();
-  function loadPhoto(src:string,blob?:Blob):Promise<DecodedPhoto>{
+  function loadPhoto(src:string,blob?:Blob,bitmapTask?:Promise<ImageBitmap>):Promise<DecodedPhoto>{
     const cached=photoImageCache.get(src);if(cached)return cached;
     const imagePromise:Promise<DecodedPhoto>=(async()=>{
-      if(blob&&'createImageBitmap'in window){
-        const bitmapPromise=createImageBitmap(blob);
+      if(bitmapTask||blob&&'createImageBitmap'in window){
+        const bitmapPromise=bitmapTask??createImageBitmap(blob!);
         try{return await withTimeout(bitmapPromise,3200,'Photo bitmap decode')}
         catch(error){console.warn('Bitmap decode failed; using image fallback.',error);void bitmapPromise.then(bitmap=>bitmap.close(),()=>{})}
       }
       return withTimeout(new Promise<HTMLImageElement>((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('Could not load captured photo.'));image.src=src}),4300,'Photo image decode');
     })();
-    const logged=imagePromise.catch(error=>{photoImageCache.delete(src);console.error('[booth error] photo decode rejected',error);throw error});
-    photoImageCache.set(src,logged);return logged;
+    const tracked=imagePromise.catch(error=>{photoImageCache.delete(src);console.error('[booth error] photo decode rejected',error);throw error});
+    photoImageCache.set(src,tracked);return tracked;
   }
   function disposePhoto(src:string):void{const imagePromise=photoImageCache.get(src);if(imagePromise)void imagePromise.then(image=>{if(image instanceof ImageBitmap)image.close()}).catch(()=>{});photoImageCache.delete(src);photoThumbnailCache.delete(src);if(src.startsWith('blob:'))URL.revokeObjectURL(src)}
   function clearCapturedPhotos():void{photos.forEach(disposePhoto);photos=[]}
-  function portraitFrame():PortraitFrame{const photoWidth=340,photoHeight=222,gap=12,padding=24,stackHeight=photoCount*photoHeight+Math.max(0,photoCount-1)*gap,width=photoWidth+padding*2,height=padding+stackHeight+padding;return{x:(1080-width)/2,y:(1350-height)/2,width,height,photoWidth,photoHeight,gap,padding,stackHeight}}
-function layoutGeometry():LayoutGeometry {
-  const boxes:PhotoBox[]=[];
-  let w:number;
-  if(selectedLayout==='portrait'){
-    const frame=portraitFrame();
-    w=1080;
-    for(let i=0;i<photoCount;i++)boxes.push({x:frame.x+frame.padding,y:frame.y+frame.padding+i*(frame.photoHeight+frame.gap),w:frame.photoWidth,h:frame.photoHeight});
-    return{w,h:1350,boxes};
+  const printTheater = $('#printTheater');
+  let stripObjectUrl: string | null = null;
+  let exportObjectUrl: string | null = null;
+  let resultBuildId = 0, resultDeadline: ReturnType<typeof setTimeout> | null = null;
+  let previewCache: { key: string; ready: Promise<void> } | undefined;
+  let exportCache: { key: string; ready: Promise<Blob> } | undefined;
+  let thumbnailKey = '';
+  let templateThumbnailCount = 0;
+  const printFonts = loadPrintFonts(CAPTION_DEFAULT).catch(() => { /* Keep custom captions usable with fallback glyphs. */ });
+
+  function printSnapshot() {
+    return {
+      sources: [...photos],
+      template: preferences.template,
+      mood: preferences.mood,
+      caption: preferences.caption.slice(0, CAPTION_LIMIT).trim(),
+      date: preferences.date ? localPrintDate(capturedAt) : '',
+    };
   }
-  if(photoCount===2){
-    if(selectedLayout==='strip'){
-      w=640;boxes.push({x:20,y:20,w:600,h:800},{x:20,y:840,w:600,h:800});
-    }else if(selectedLayout==='film'){
-      w=960;boxes.push({x:180,y:112,w:276,h:360},{x:504,y:112,w:276,h:360});
-    }else if(selectedLayout==='mosaic'){
-      w=1040;boxes.push({x:72,y:112,w:552,h:576},{x:640,y:210,w:328,h:380});
-    }else{
-      const pw=396,ph=592;w=960;boxes.push({x:64,y:112,w:pw,h:ph},{x:64+pw+24,y:112,w:pw,h:ph});
+
+  function revokeResultUrl(): void {
+    if (stripObjectUrl) {
+      $<HTMLImageElement>('#printStripImage').removeAttribute('src');
+      URL.revokeObjectURL(stripObjectUrl);
+      stripObjectUrl = null;
     }
-  }else if(selectedLayout==='grid'){
-    w=960;const x=64,pw=396,ph=592,gap=24,top=112;
-    for(let i=0;i<4;i++)boxes.push({x:x+(i%2)*(pw+gap),y:top+Math.floor(i/2)*(ph+gap),w:pw,h:ph});
-  }else if(selectedLayout==='strip'){
-    const top=20,pw=600,ph=800,gap=20;w=640;
-    for(let i=0;i<4;i++)boxes.push({x:20,y:top+i*(ph+gap),w:pw,h:ph});
-  }else if(selectedLayout==='film'){
-    w=1344;const pw=276;
-    for(let i=0;i<4;i++)boxes.push({x:72+i*300,y:112,w:pw,h:360});
-  }else if(selectedLayout==='mosaic'){
-    w=1040;boxes.push({x:72,y:112,w:552,h:576});
-    for(let i=0;i<3;i++)boxes.push({x:640,y:120+i*192,w:328,h:176});
-  }else{
-    w=1040;const pw=444,ph=288;
-    for(let i=0;i<4;i++)boxes.push({x:72+(i%2)*452,y:112+Math.floor(i/2)*(ph+24),w:pw,h:ph});
+    if (exportObjectUrl) {
+      URL.revokeObjectURL(exportObjectUrl);
+      exportObjectUrl = null;
+    }
   }
-  const photoBottom=Math.max(...boxes.map(box=>box.y+box.h));
-  const bottomPadding=selectedLayout==='strip'?20:14;
-  return{w,h:photoBottom+bottomPadding,boxes};
-}
-function drawPaper(ctx:CanvasRenderingContext2D,w:number,h:number,theme:ThemeInfo):void{if(selectedLayout==='strip'&&selectedTheme==='classic'){const gradient=ctx.createLinearGradient(0,0,w,h);gradient.addColorStop(0,'#080807');gradient.addColorStop(.5,'#171613');gradient.addColorStop(1,'#050504');ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);ctx.save();for(let i=0;i<2600;i++){const x=(i*127+31)%w,y=(i*211+17)%h;ctx.globalAlpha=(i%4===0?.11:.045);ctx.fillStyle=i%2?'#e8e1ce':'#79756b';ctx.fillRect(x,y,i%9===0?2:1,1)}ctx.restore();return}if(selectedLayout==='portrait'){const gradient=ctx.createLinearGradient(0,0,w,h);gradient.addColorStop(0,'#a9c1da');gradient.addColorStop(.48,'#91afd0');gradient.addColorStop(1,'#7899bf');ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);ctx.save();for(let i=0;i<1500;i++){const x=(i*127+31)%w,y=(i*211+17)%h;ctx.globalAlpha=(i%3===0?.055:.028);ctx.fillStyle=i%2?'#f5f4eb':'#405d80';ctx.fillRect(x,y,i%7===0?2:1,1)}ctx.globalAlpha=.11;ctx.strokeStyle='#eaf1f7';ctx.lineWidth=2;[.18,.52,.84].forEach(ratio=>{ctx.beginPath();ctx.moveTo(0,h*ratio);ctx.lineTo(w,h*ratio+3);ctx.stroke()});ctx.globalAlpha=.16;ctx.strokeStyle='#526f92';ctx.lineWidth=24;ctx.strokeRect(12,12,w-24,h-24);ctx.restore();return}const midnight=selectedTheme==='midnight',gradient=ctx.createLinearGradient(0,0,w,h);gradient.addColorStop(0,midnight?'#100f10':'#f1efe8');gradient.addColorStop(1,midnight?'#251819':'#e8e6df');ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);ctx.save();ctx.globalAlpha=midnight ? .08 : .025;ctx.fillStyle=midnight?'#eadfc8':'#526a86';for(let i=0;i<56;i++){const x=(i*97+23)%w,y=(i*193+41)%h;ctx.fillRect(x,y,1.5,1.5)}ctx.globalAlpha=midnight ? .65 : .28;ctx.strokeStyle=midnight?'#b89a62':'#7286a0';ctx.lineWidth=1;ctx.strokeRect(14.5,14.5,w-29,h-29);ctx.restore()}
-  function drawPortraitFrame(ctx:CanvasRenderingContext2D):void{const frame=portraitFrame();ctx.save();ctx.shadowColor='rgba(36,31,24,.28)';ctx.shadowBlur=32;ctx.shadowOffsetY=22;ctx.fillStyle='#24221f';ctx.fillRect(frame.x,frame.y,frame.width,frame.height);ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.fillStyle='#eee4cf';ctx.fillRect(frame.x+7,frame.y+7,frame.width-14,frame.height-14);ctx.strokeStyle='#9a8567';ctx.lineWidth=1;ctx.strokeRect(frame.x+10.5,frame.y+10.5,frame.width-21,frame.height-21);ctx.restore()}function drawFrameHeader(ctx:CanvasRenderingContext2D,w:number,theme:ThemeInfo,boxes:PhotoBox[]):void{if(selectedLayout==='portrait'||(selectedLayout==='strip'&&selectedTheme==='classic'))return;const midnight=selectedTheme==='midnight',ink=midnight?'#eadfc8':'#58769b';ctx.save();ctx.textBaseline='alphabetic';ctx.textAlign='left';ctx.fillStyle=ink;ctx.font='700 34px "IBM Plex Sans",sans-serif';ctx.fillText('SNAPPY BABY',64,53);ctx.fillStyle=midnight?'#d8b675':'#6d7f96';ctx.font='500 12px "IBM Plex Sans",sans-serif';ctx.fillText(midnight?'PHOTOBOOTH':'SELF PHOTO STUDIO',66,76);ctx.textAlign='right';ctx.font='500 10px "IBM Plex Sans",sans-serif';ctx.fillStyle=midnight?'#d8b675':'#71839a';ctx.fillText(midnight?'MIDNIGHT MEMORIES':'FOUR CUTS  ·  NO. 04',w-64,64);let centers=[];if(selectedLayout==='strip')centers=boxes.map(b=>({y:b.y+b.h/2,top:b.y}));else if(selectedLayout==='film'||selectedLayout==='mosaic')centers=[{y:boxes[0].y+boxes[0].h/2,top:boxes[0].y}];else if(photoCount===2)centers=boxes.map(b=>({y:b.y+b.h/2,top:b.y}));else centers=[0,2].map(i=>({y:boxes[i].y+boxes[i].h/2,top:boxes[i].y}));for(const row of centers){for(const side of ['left','right']){const sideX=midnight?(side==='left'?38:w-38):(side==='left'?24:w-24);ctx.save();ctx.translate(sideX,row.y);ctx.rotate(side==='left'?-Math.PI/2:Math.PI/2);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=midnight?'#c8ad7b':'#617a99';ctx.font='500 12px "IBM Plex Sans",sans-serif';ctx.fillText(midnight?'MIDNIGHT MEMORIES · SNAPPY BABY':'SNAPPY BABY · CELEBRATE EVERYDAY',0,0);ctx.restore();ctx.fillStyle=ink;ctx.font='700 12px "IBM Plex Sans",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(midnight?'✦':'◆',sideX,row.top+12)}}ctx.restore()}
-  function drawPhotoFrame(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,theme:ThemeInfo):void{ctx.save();if(selectedLayout==='strip'&&selectedTheme==='classic'){ctx.strokeStyle='#34322d';ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,w-2,h-2)}else if(selectedLayout==='portrait'){ctx.fillStyle='#d6c7a9';ctx.fillRect(x-4,y-4,w+8,h+8);ctx.strokeStyle='#88795f';ctx.lineWidth=1;ctx.strokeRect(x-3.5,y-3.5,w+7,h+7)}else{ctx.fillStyle=selectedTheme==='midnight'?'#070707':'#fbfaf6';ctx.fillRect(x-2,y-2,w+4,h+4)}ctx.restore()}
-  function drawMidnightDoodles(ctx:CanvasRenderingContext2D,w:number,boxes:PhotoBox[]):void{const rows:number[]=[];for(const b of boxes){const y=Math.round((b.y+b.h/2)/16)*16;if(!rows.includes(y))rows.push(y)}ctx.save();ctx.strokeStyle='#eee8dc';ctx.lineWidth=2.2;ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=.92;const star=(x:number,y:number,r:number):void=>{ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.42:r;ctx[i?'lineTo':'moveTo'](x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath();ctx.stroke()};const heart=(x:number,y:number,r:number):void=>{ctx.beginPath();ctx.moveTo(x,y+r*.42);ctx.bezierCurveTo(x-r*1.2,y-r*.2,x-r*.65,y-r,x,y-r*.35);ctx.bezierCurveTo(x+r*.65,y-r,x+r*1.2,y-r*.2,x,y+r*.42);ctx.stroke()};const butterfly=(x:number,y:number,r:number):void=>{ctx.beginPath();ctx.ellipse(x-r*.45,y-r*.2,r*.43,r*.62,-.6,0,Math.PI*2);ctx.ellipse(x+r*.45,y-r*.2,r*.43,r*.62,.6,0,Math.PI*2);ctx.moveTo(x,y-r*.5);ctx.lineTo(x,y+r*.55);ctx.moveTo(x,y-r*.35);ctx.quadraticCurveTo(x-r*.45,y-r*.8,x-r*.6,y-r*.58);ctx.moveTo(x,y-r*.35);ctx.quadraticCurveTo(x+r*.45,y-r*.8,x+r*.6,y-r*.58);ctx.stroke()};rows.forEach(y=>{star(28,y-66,14);heart(w-28,y-62,14);butterfly(28,y+66,13);star(w-28,y+62,13);for(let n=0;n<4;n++){ctx.fillStyle='#d8b675';ctx.fillRect(17,y+83+n*10,7,4)}});ctx.restore()}
-  function drawCaption(ctx:CanvasRenderingContext2D,theme:ThemeInfo,boxes:PhotoBox[]):void {
-  const caption=$<HTMLInputElement>('#caption').value.trim();
-  if(!caption||!boxes.length)return;
-  const box=boxes.reduce((lowest,current)=>current.y+current.h>lowest.y+lowest.h?current:lowest);
-  ctx.save();ctx.fillStyle=$<HTMLInputElement>('#captionTextColor').value||theme.ink;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=selectedLayout==='portrait'?'500 15px "IBM Plex Sans",sans-serif':'500 19px "IBM Plex Sans",sans-serif';
-  ctx.fillText(caption,box.x+box.w/2,box.y+box.h-28,box.w-24);ctx.restore();
-}
-function drawDesign(ctx:CanvasRenderingContext2D,boxes:PhotoBox[],theme:ThemeInfo):void{if(designStyle==='none')return;const glyph=designStyle==='sparkles'?'✦':designStyle==='hearts'?'♡':'✿';ctx.save();ctx.fillStyle=theme.accent;ctx.globalAlpha=.75;ctx.font='22px "Apple Color Emoji","Segoe UI Emoji",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';boxes.forEach(box=>{ctx.fillText(glyph,box.x+18,box.y+18);ctx.fillText(glyph,box.x+box.w-18,box.y+box.h-18)});ctx.restore()}
-  function drawStickers(ctx:CanvasRenderingContext2D,w:number,h:number):void{if(!stickers.length)return;ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.shadowColor='#30271f35';ctx.shadowBlur=8;stickers.forEach(sticker=>{ctx.font=sticker.size+'px "Apple Color Emoji","Segoe UI Emoji",sans-serif';ctx.fillText(sticker.emoji,sticker.x*w,sticker.y*h)});ctx.restore()}
-  let stripBlobCache:Promise<Blob|null>|null=null;
-  function renderStrip():Promise<void>{
-    if(!photos.length)return renderPromise;
-    renderError=null;stripBlobCache=null;
-    const version=++renderVersion,canvas=$('#stripCanvas'),ctx=requireCanvasContext(canvas),theme=themeInfo[selectedTheme],geometry=layoutGeometry(),boxes=geometry.boxes,sources=[...photos];
-    canvas.width=geometry.w;canvas.height=geometry.h;canvas.classList.add('is-rendering');
-    renderPromise=withTimeout(Promise.all(sources.map(src=>loadPhoto(src))),7800,'Strip photo decoding').then(images=>{
-      if(version!==renderVersion)return;
-      ctx.clearRect(0,0,geometry.w,geometry.h);drawPaper(ctx,geometry.w,geometry.h,theme);drawFrameHeader(ctx,geometry.w,theme,boxes);
-      if(selectedLayout==='portrait')drawPortraitFrame(ctx);
-      images.forEach((image,index)=>{
-        const box=boxes[index];if(!box)return;
-        const inset=selectedTheme==='midnight'?8:0,x=box.x+inset,y=box.y+inset,w=box.w-inset*2,h=box.h-inset*2;
-        drawPhotoFrame(ctx,box.x,box.y,box.w,box.h,theme);ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
-        const baseFilter=selectedLayout==='strip'&&selectedTheme==='classic'?'grayscale(1) contrast(1.12) brightness(.94)':selectedTheme==='midnight'?'contrast(1.08) saturate(1.1) brightness(.92)':'none',selectedFilterCss=filterCss[selectedFilter]||'none';
-        ctx.filter=selectedFilterCss==='none'?baseFilter:(baseFilter==='none'?selectedFilterCss:baseFilter+' '+selectedFilterCss);
-        const scale=Math.max(w/image.width,h/image.height),sourceWidth=w/scale,sourceHeight=h/scale;
-        ctx.drawImage(image,(image.width-sourceWidth)/2,(image.height-sourceHeight)/2,sourceWidth,sourceHeight,x,y,w,h);
-        if(selectedLayout==='strip'&&selectedTheme==='classic'){
-          const vignette=ctx.createRadialGradient(x+w*.5,y+h*.48,Math.min(w,h)*.18,x+w*.5,y+h*.5,Math.max(w,h)*.72);
-          vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,0,0,.34)');ctx.fillStyle=vignette;ctx.fillRect(x,y,w,h);
-          for(let grain=0;grain<1100;grain++){const gx=x+(grain*127+index*37)%w,gy=y+(grain*211+index*53)%h;ctx.globalAlpha=grain%3===0?.11:.045;ctx.fillStyle=grain%2?'#fff':'#171612';ctx.fillRect(gx,gy,grain%7===0?2:1,1)}ctx.globalAlpha=1;
-        }
-        ctx.restore();
-      });
-      if(selectedTheme==='midnight')drawMidnightDoodles(ctx,geometry.w,boxes);
-      drawCaption(ctx,theme,boxes);drawDesign(ctx,boxes,theme);drawStickers(ctx,geometry.w,geometry.h);
-    }).catch(error=>{renderError=error;console.error('[booth error] strip composition failed',error);toast('One of the photos could not be added. Please try again.')}).finally(()=>{if(version===renderVersion)canvas.classList.remove('is-rendering')});
-    $('#previewTheme').textContent=theme.name;$('#datePreview').textContent=[($('#showDate').checked?capturedAt.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):''),($('#showTime').checked?capturedAt.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'')].filter(Boolean).join(' · ');
-    return renderPromise;
+
+  function downloadCurrentPrint(blob: Blob, name: string): void {
+    exportObjectUrl ??= URL.createObjectURL(blob);
+    downloadStripUrl(exportObjectUrl, name);
   }
-  ['caption','showDate','showTime'].forEach(id=>$('#'+id).addEventListener('input',renderStrip));$('#showDate').addEventListener('change',renderStrip);$('#showTime').addEventListener('change',renderStrip);$('#captionTextColor').addEventListener('input',()=>{customCaptionColor=true;renderStrip()});$('#dateTimeTextColor').addEventListener('input',()=>{customDateTimeColor=true;renderStrip()});
-    const printTheater=$('#printTheater'),previewModal=$('#previewModal');
-    const printPaper=$('.print-paper',printTheater),printTitle=$('.print-title h2',printTheater),printSubtitle=$('.print-title p',printTheater),printStatus=$<HTMLElement>('#printStatus',printTheater);
-    printPaper.addEventListener('animationend',event=>{
-      if(event.animationName!=='paperRelease')return;
-      printTitle.textContent='Your little keepsake is ready.';
-      printSubtitle.textContent='Fresh from the booth, just for you.';
-      printTheater.classList.add('print-complete');
-      printStatus.textContent='Your photo strip is ready';
-      setCurrentStep('done');
+
+  function invalidateStripOutput(): void {
+    previewCache = undefined;
+    exportCache = undefined;
+    revokeResultUrl();
+  }
+
+  async function preparePrint(snapshot: ReturnType<typeof printSnapshot>): Promise<DecodedPhoto[]> {
+    const [images] = await Promise.all([
+      withTimeout(Promise.all(snapshot.sources.map(src => loadPhoto(src))), 6500, 'Strip photo decoding'),
+      printFonts,
+    ]);
+    return images;
+  }
+
+  function paintSnapshot(canvas: HTMLCanvasElement, snapshot: ReturnType<typeof printSnapshot>, images: DecodedPhoto[], width: number): void {
+    paintStrip(canvas, snapshot.template, images, getFilterCss(snapshot.mood), snapshot.caption, snapshot.date, width);
+  }
+
+  function renderStrip(): Promise<void> {
+    const snapshot = printSnapshot();
+    const key = JSON.stringify(snapshot);
+    if (previewCache?.key === key) return previewCache.ready;
+    renderError = null;
+    const ready = preparePrint(snapshot).then(images => {
+      if (previewCache?.key !== key) return;
+      const canvas = $('#stripCanvas');
+      paintSnapshot(canvas, snapshot, images, PREVIEW_WIDTH);
+      const details = [snapshot.template.name + ' photo strip', snapshot.caption, snapshot.date].filter(Boolean).join(', ');
+      canvas.setAttribute('aria-label', details);
+      $<HTMLImageElement>('#printStripImage').alt = details;
+      $('#personalizeRenderError').hidden = true;
+    }).catch(error => {
+      if (previewCache?.key !== key) return;
+      renderError = error;
+      previewCache = undefined;
+      $('#personalizeRenderError').hidden = false;
+      console.error('Could not render the photo strip:', error);
     });
-  const stepperObserver=new MutationObserver(()=>{
-    if(previewModal.classList.contains('open')){
-      const previewCard=$('.preview-card',previewModal);
-      previewCard.insertBefore(stepper,previewCard.firstChild);
-      return;
+    previewCache = { key, ready };
+    return ready;
+  }
+
+  function queuePreview(): void {
+    if (previewRequest) return;
+    previewRequest = requestAnimationFrame(() => {
+      previewRequest = 0;
+      if (!personalizeScreen.hidden) void renderStrip();
+    });
+  }
+
+  function refreshPersonalizeThumbnails(): void {
+    if (templateThumbnailCount !== photos.length) {
+      templateThumbnailCount = photos.length;
+      for (const template of TEMPLATES) {
+        const button = personalizeTemplates.get(template.id);
+        button?.querySelector('canvas')?.remove();
+        button?.prepend(drawTemplateThumbnail(template, photos.length));
+      }
     }
-    if(printTheater.classList.contains('open')){
-      const theaterInner=$('.print-theater-inner',printTheater);
-      theaterInner.insertBefore(stepper,theaterInner.firstChild);
-      if(printTheater.classList.contains('print-complete'))setCurrentStep('done');
-      return;
-    }
+    const key = photos.join('|');
+    if (thumbnailKey === key) return;
+    thumbnailKey = key;
+    photoChoices.replaceChildren(...photos.map((src, index) => {
+      const item = document.createElement('div');
+      const img = new Image();
+      img.src = src;
+      img.alt = 'Photo ' + (index + 1) + ' of ' + photos.length;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Retake';
+      button.dataset.retake = String(index);
+      button.setAttribute('aria-label', 'Retake photo ' + (index + 1));
+      button.addEventListener('click', () => { void session(index, true); });
+      item.append(img, button);
+      return item;
+    }));
+
+    const first = photos[0];
+    if (!first) return;
+    void loadPhoto(first).then(image => {
+      if (thumbnailKey !== key) return;
+      for (const mood of MOODS) {
+        const tile = personalizeMoods.get(mood.id);
+        if (!tile) continue;
+        const canvas = document.createElement('canvas');
+        canvas.width = 64;
+        canvas.height = 64;
+        canvas.setAttribute('aria-hidden', 'true');
+        const ctx = requireCanvasContext(canvas);
+        ctx.filter = mood.filter;
+        drawCover(ctx, image, { x: 0, y: 0, w: 64, h: 64 });
+        tile.querySelector('canvas')?.remove();
+        tile.prepend(canvas);
+      }
+    }).catch(error => console.error('Could not render mood thumbnails:', error));
+  }
+
+  function hidePersonalize(): void {
+    personalizeScreen.hidden = true;
+    $('#boothApp').classList.remove('personalizing');
+    cancelAnimationFrame(previewRequest);
+    previewRequest = 0;
+  }
+
+  function openPersonalize(retakeIndex?: number, message = ''): void {
+    const returningFromRetake = retakeIndex !== undefined;
+    if (!returningFromRetake) previousPreferences = { ...preferences };
+    resultBuildId++;
+    if (resultDeadline) clearTimeout(resultDeadline);
+    resultDeadline = null;
+    printTheater.hidden = true;
+    printTheater.classList.remove('open', 'feeding', 'printed', 'released', 'print-complete');
+    printTheater.setAttribute('aria-hidden', 'true');
+    revokeResultUrl();
+    document.body.classList.remove('is-printing');
+    $('#cameraScreen').hidden = true;
+    setScreenVisibility('booth', true);
+    $('#boothApp').classList.add('personalizing');
+    personalizeScreen.hidden = false;
+    setCurrentStep('customize');
     placeStepperInBooth();
+    syncPrintOptions();
+    refreshPersonalizeThumbnails();
+    const retakeStatus = $('#personalizeRetakeError');
+    retakeStatus.textContent = message;
+    retakeStatus.hidden = !message;
+    if (!returningFromRetake) $('.personalize-options').scrollTop = 0;
+    const focus = returningFromRetake ? photoChoices.querySelector<HTMLElement>('[data-retake="' + retakeIndex + '"]') : $('#personalizeTitle');
+    focus?.focus({ preventScroll: !returningFromRetake });
+    void renderStrip();
+  }
+
+  function finishPersonalize(apply: boolean): void {
+    if (personalizeScreen.hidden) return;
+    if (!apply) preferences = { ...previousPreferences };
+    preferences.caption = preferences.caption.trim();
+    syncPrintOptions();
+    storePrintPreferences();
+    hidePersonalize();
+    void showPrintTheater().then(() => {
+      if (printTheater.classList.contains('print-complete')) $('#printSave').focus({ preventScroll: true });
+    });
+  }
+
+  captionInput.addEventListener('input', () => {
+    preferences.caption = captionInput.value.slice(0, CAPTION_LIMIT);
+    storePrintPreferences();
+    queuePreview();
   });
-  stepperObserver.observe(printTheater,{attributes:true,attributeFilter:['class']});
-  stepperObserver.observe(previewModal,{attributes:true,attributeFilter:['class']});
-  $('#printSave').addEventListener('click',()=>{if(printTheater.classList.contains('print-complete'))$('#saveStrip').click()});
-  $('#printShare').addEventListener('click',()=>{if(printTheater.classList.contains('print-complete'))$('#shareStrip').click()});
-  $('#retryPrint').addEventListener('click',()=>{setStatus('Preparing your keepsake…');void showPrintTheater()});
-  $('#retakeLastPhoto').addEventListener('click',()=>{if(!photos.length)return;const lastIndex=Math.min(photoCount,photos.length)-1;setCurrentStep('shoot');void session(lastIndex)});
-  $('#printCustomize').addEventListener('click',()=>{
-    if(!printTheater.classList.contains('print-complete'))return;
-    printTheater.classList.remove('open','feeding','printed','released','print-complete');
-    printTheater.setAttribute('aria-hidden','true');
-    document.body.classList.remove('is-printing');
-    $('.strip-stage').appendChild($('#stripCanvas'));
-    previewModal.classList.add('open');
+  showDateInput.addEventListener('change', () => {
+    preferences.date = showDateInput.checked;
+    updatePrintOptions();
+    announcePrint(preferences.date ? 'Date added.' : 'Date removed.');
   });
-  $('#closePreview').addEventListener('click',()=>previewModal.classList.remove('open'));
-  previewModal.addEventListener('click',e=>{if(e.target===previewModal)previewModal.classList.remove('open')});
-  $('#retake').addEventListener('click',()=>{previewModal.classList.remove('open');stickers=[];setCurrentStep('shoot');const sessionTask=session();renderStepper();void sessionTask.finally(renderStepper)});
-  function startNewStrip():void{
+  $('#personalizeBack').addEventListener('click', () => finishPersonalize(false));
+  $('#personalizeDone').addEventListener('click', () => finishPersonalize(true));
+  $('#personalizeReset').addEventListener('click', () => {
+    preferences = { ...defaultPreferences };
+    updatePrintOptions();
+    announcePrint('Print settings reset.');
+  });
+  $('#retryPrint').addEventListener('click', () => { void showPrintTheater(); });
+  $('#retakeLastPhoto').addEventListener('click', () => { if (photos.length) void session(photos.length - 1); });
+  $('#printCustomize').addEventListener('click', () => {
+    if (printTheater.classList.contains('print-complete')) openPersonalize();
+  });
+  async function startNewStrip():Promise<void>{
     printTheater.classList.remove('open','processing','feeding','printed','released','print-complete');
-    printTheater.setAttribute('aria-hidden','true');
-    previewModal.classList.remove('open');
+    resultBuildId++;if(resultDeadline)clearTimeout(resultDeadline);resultDeadline=null;
+    const resultImage=$<HTMLImageElement>('#printStripImage');resultImage.hidden=true;resultImage.removeAttribute('src');revokeResultUrl();
+    printTheater.hidden=true;printTheater.setAttribute('aria-hidden','true');$('#cameraScreen').hidden=false;
+    hidePersonalize();
     document.body.classList.remove('is-printing');
-    $('.strip-stage').appendChild($('#stripCanvas'));
-    clearCapturedPhotos();stripBlobCache=null;stickers=[];
+    setScreenVisibility('booth', true);
+    photoChoices.replaceChildren();
+    thumbnailKey = '';
+    $('#stripCanvas').width = 0;
+    clearCapturedPhotos();invalidateStripOutput();
+    placeStepperInBooth();
     setCurrentStep('setup');
     updateProgress(0);
     $('#progressText').textContent='Your strip';
-    setStatus('');
+    setStatus('Restarting your camera...');
     window.scrollTo({top:0,behavior:'smooth'});
+    if(await startCamera()){startLightingCheck();startPoseCoach();setStatus('')}
     shutter.focus({preventScroll:true});
   }
-  $('#newStrip').addEventListener('click',startNewStrip);
   $('#printTakeAnother').addEventListener('click',()=>{
     if(!printTheater.classList.contains('print-complete'))return;
-    if(window.confirm('Start another session? This will discard your current photo strip.'))startNewStrip();
+    if(window.confirm('Start another session? This will discard your current photo strip.'))void startNewStrip();
   });
   function confetti(){const box=$('#confetti');box.innerHTML='';const colors=['#f1b8b1','#e8cf9e','#b6cbb8','#d7b9d0','#f2dcaa'];for(let i=0;i<70;i++){const el=document.createElement('i');el.style.left=Math.random()*100+'%';el.style.background=colors[i%colors.length];el.style.animationDelay=Math.random()*.75+'s';el.style.animationDuration=(1.6+Math.random()*1.4)+'s';el.style.transform=`rotate(${Math.random()*360}deg)`;box.appendChild(el)}setTimeout(()=>box.innerHTML='',3400)}
-  async function canvasBlob():Promise<Blob|null>{
-    try{await renderPromise;if(renderError)throw renderError;if(!stripBlobCache)stripBlobCache=canvasToBlob($('#stripCanvas'));return await withTimeout(stripBlobCache,8000,'PNG export')}
-    catch(error){console.error('Photo strip export failed:',error);stripBlobCache=null;toast('The strip could not be exported. Please try again.');return null}
+  async function canvasBlob(): Promise<Blob | null> {
+    const snapshot = printSnapshot();
+    const key = JSON.stringify(snapshot);
+    if (exportCache?.key !== key) {
+      const ready = preparePrint(snapshot).then(async images => {
+        const canvas = document.createElement('canvas');
+        paintSnapshot(canvas, snapshot, images, EXPORT_WIDTH);
+        const blob = await canvasToBlob(canvas);
+        if (!blob) throw new Error('Could not encode the photo strip.');
+        return blob;
+      });
+      exportCache = { key, ready };
+    }
+    const task = exportCache;
+    try {
+      return await task.ready;
+    } catch (error) {
+      if (exportCache === task) exportCache = undefined;
+      console.error('Photo strip export failed:', error);
+      toast('The strip could not be exported. Please try again.');
+      return null;
+    }
   }
-  $('#saveStrip').addEventListener('click',async()=>{const name=`snappy-baby-${Date.now()}.png`;let pickerTask:Promise<SavePickerResult>|null=null;if(window.showSaveFilePicker){try{pickerTask=window.showSaveFilePicker({suggestedName:name,types:[{description:'PNG photo strip',accept:{'image/png':['.png']}}]}).then((handle):SavePickerResult=>({handle}),(error:unknown):SavePickerResult=>({error}))}catch(e){}}const blob=await canvasBlob();if(!blob)return;if(pickerTask){const result=await pickerTask;if('handle' in result){try{const writable=await result.handle.createWritable();await writable.write(blob);await writable.close();confetti();toast('Photo strip saved to your computer ✨');setCurrentStep('done');return}catch(e){toast('Could not write the file. Downloading it instead.')}}else if(errorName(result.error)==='AbortError')return}downloadStrip(blob,name);confetti();toast('Photo strip downloaded ✨');setCurrentStep('done')});
-  $('#shareStrip').addEventListener('click',async()=>{const blob=await canvasBlob();if(!blob)return;const file=new File([blob],`snappy-baby-${Date.now()}.png`,{type:'image/png'});try{if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file],title:'My Snappy Baby strip',text:'A little moment, made mine.'});else if(navigator.share)await navigator.share({title:'My Snappy Baby strip',text:'Made with Snappy Baby ✨'});else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();toast('Image downloaded — it is ready to share')}setCurrentStep('done')}catch(error){if(errorName(error)!=='AbortError')toast('Sharing is unavailable in this browser')}});
+  $('#printSave').addEventListener('click', async () => {
+    const buildId = resultBuildId;
+    const name = 'snappy-baby-' + Date.now() + '.png';
+    let pickerTask: Promise<SavePickerResult> | undefined;
+    try {
+      pickerTask = window.showSaveFilePicker?.({
+        suggestedName: name,
+        types: [{ description: 'PNG photo strip', accept: { 'image/png': ['.png'] } }],
+      }).then(
+        handle => ({ handle }),
+        (error: unknown) => ({ error }),
+      );
+    } catch { /* Use the browser download when the picker is unavailable. */ }
+
+    const blob = await canvasBlob();
+    if (!blob) return;
+    const picker = await pickerTask;
+    if (picker && 'handle' in picker) {
+      try {
+        const writable = await picker.handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        confetti();
+        toast('Photo strip saved to your computer ✨');
+        return;
+      } catch {
+        toast('Could not write the file. Downloading it instead.');
+      }
+    } else if (picker && errorName(picker.error) === 'AbortError') {
+      return;
+    }
+    if (buildId !== resultBuildId) return;
+    downloadCurrentPrint(blob, name);
+    confetti();
+    toast('Photo strip downloaded ✨');
+  });
+  $('#printShare').addEventListener('click', async () => {
+    const buildId = resultBuildId;
+    const blob = await canvasBlob();
+    if (!blob || buildId !== resultBuildId) return;
+    const file = new File([blob], 'snappy-baby-' + Date.now() + '.png', { type: 'image/png' });
+    try {
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'My Snappy Baby strip' });
+      } else {
+        downloadCurrentPrint(blob, file.name);
+        toast('Image downloaded — it is ready to share');
+      }
+    } catch (error) {
+      if (errorName(error) !== 'AbortError') toast('Sharing is unavailable in this browser');
+    }
+  });
   $('#themeMode').addEventListener('click',()=>{const dark=document.documentElement.dataset.mode!=='dark';document.documentElement.dataset.mode=dark?'dark':'light';$('#modeIcon').innerHTML=dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>':'<path d="M20.2 15.4A8.5 8.5 0 0 1 8.6 3.8 8.5 8.5 0 1 0 20.2 15.4Z"/>'});
   const faqModal=$<HTMLDivElement>('#faqModal'),faqButton=$<HTMLButtonElement>('#faqButton'),welcomeFaqLink=$<HTMLAnchorElement>('#welcomeFaqLink');
   let faqReturnFocus:HTMLElement=faqButton;
@@ -670,7 +957,7 @@ function drawDesign(ctx:CanvasRenderingContext2D,boxes:PhotoBox[],theme:ThemeInf
     if(event.key==='Escape'){
       if(!shortcutsPopover.hidden)closeShortcutsPopover();
       else if(faqModal.classList.contains('open'))closeFaq();
-      else $('#previewModal').classList.remove('open');
+      else if (photoZoom.hidden && !event.defaultPrevented) finishPersonalize(false);
       return;
     }
     if(event.key==='Tab'&&!shortcutsPopover.hidden){const items=Array.from(shortcutsPopover.querySelectorAll<HTMLElement>('button:not([disabled])'));const first=items[0],last=items[items.length-1];if(first&&last&&(event.shiftKey&&document.activeElement===first||!event.shiftKey&&document.activeElement===last)){event.preventDefault();(event.shiftKey?last:first).focus()}return}

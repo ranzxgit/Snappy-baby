@@ -1,6 +1,7 @@
 @font-face{font-family:'IBM Plex Sans';font-style:normal;font-weight:400 700;font-display:swap;src:url('/fonts/ibm-plex-sans-latin.woff2') format('woff2')}
 @font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:700;font-display:swap;src:url('/fonts/bricolage-grotesque-latin.woff2') format('woff2')}
 @font-face{font-family:'Caveat';font-style:normal;font-weight:500;font-display:swap;src:url('/fonts/caveat-latin.woff2') format('woff2')}
+@font-face{font-family:'Caveat Setup';font-style:normal;font-weight:500;font-display:swap;src:url('/fonts/caveat-setup-subset.woff2') format('woff2')}
 :root{color-scheme:light;--paper:#f5f2ea;--card:#fffefa;--ink:#292a2b;--muted:#66635e;--line:#ddd8ce;--accent:#a3483d;--accent-soft:#f4ebe7;--accent-contrast:#fffefa;--focus:#843f35;--sample-paper:#fffefa;--sample-slot:#eeeae2;--radius:12px;--radius-panel:12px;--radius-control:8px;--radius-stepper:10px;--radius-camera:12px;--radius-choice:8px;--radius-preview:12px;--radius-pill:999px;--radius-home-cta:7px;--shadow:0 2px 8px #292a2b0d;--display:'Bricolage Grotesque',Arial,sans-serif;--body:'IBM Plex Sans',Arial,sans-serif}
 *{box-sizing:border-box}
 [hidden],.hidden{display:none!important}
@@ -330,30 +331,6 @@ html.home-motion-ready #welcomeScreen .welcome-cta{animation:homeFadeUp 560ms cu
 .shortcut-key-list kbd{justify-self:start;padding:4px 7px;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--paper);color:var(--ink);font:700 12px/1.2 var(--body,Arial,sans-serif)}
 .shortcuts-help-link{min-height:40px;padding:7px 0;border:0;background:none;color:var(--ink);font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .shortcuts-popover :focus-visible,.shortcuts-help-link:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
-.print-theater{position:fixed;z-index:100;inset:0;display:none;place-items:center;overflow:auto;padding:20px;background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:blur(10px);opacity:0;transition:opacity .4s ease}
-.print-theater.open{display:grid;opacity:1;animation:printFadeIn .4s ease both}
-@keyframes printFadeIn{from{opacity:0}to{opacity:1}}
-.print-theater-inner{display:flex;width:min(100%,760px);min-height:min(90dvh,780px);flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;padding:18px 24px;color:var(--ink);text-align:center}
-.print-title{position:relative;z-index:2;padding-top:clamp(8px,3vh,24px)}
-.print-title h2{margin:8px 0 4px;color:var(--ink);font:700 clamp(25px,5vw,36px)/1.15 var(--display,Arial,sans-serif);letter-spacing:-.03em}
-.print-title p,.print-actions>p{margin:0;color:var(--muted);font-size:13px}
-.printer-scene{position:relative;width:min(100%,520px);height:min(54dvh,480px);min-height:330px;margin:0 auto}
-.printer-body{position:absolute;z-index:2;top:12%;left:50%;width:min(76vw,360px);height:190px;transform:translateX(-50%);border:1px solid var(--line);border-radius:22px;background:linear-gradient(155deg,var(--card),#f0eee8);box-shadow:0 12px 28px #292a2b18}
-.printer-top{display:flex;height:42px;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--line);border-radius:22px 22px 0 0;background:var(--card)}
-.printer-brand{color:var(--muted);font-size:9px;font-weight:700;letter-spacing:.14em}.print-theater .printer-light{width:8px;height:8px;border:2px solid var(--card);border-radius:50%;background:var(--accent);box-shadow:0 0 0 1px var(--line)}
-.printer-face{display:flex;height:100px;align-items:center;justify-content:center;gap:10px}.printer-lens{width:52px;height:52px;border:7px solid #e8e5de;border-radius:50%;background:radial-gradient(circle at 36% 32%,#fff 0 4%,#dce1de 6% 11%,#717a78 14% 23%,#272c2c 25% 55%,#101313 58%);box-shadow:0 0 0 1px var(--line),0 4px 12px #292a2b1c}
-.printer-status{position:absolute;right:20px;bottom:40px;color:var(--muted);font-size:8px;letter-spacing:.12em}.print-theater .printer-slot{position:absolute;right:22px;bottom:16px;left:22px;height:9px;border-radius:8px;background:#292a2b;box-shadow:inset 0 2px 4px #0008}.print-theater .printer-slot span{position:absolute;top:3px;left:50%;width:24px;height:2px;transform:translateX(-50%);border-radius:2px;background:var(--accent)}
-.print-feed-window{position:absolute;z-index:1;top:calc(12% + 178px);left:50%;width:min(52vw,230px);height:min(36dvh,300px);transform:translateX(-50%);overflow:hidden;filter:drop-shadow(0 10px 14px #292a2b20)}
-.print-paper{width:100%;height:100%;padding:9px;border:1px solid var(--line);background:var(--sample-paper);box-shadow:inset 0 0 0 1px #fff;transform:translateY(-4px);transform-origin:50% 0;clip-path:inset(0 0 100% 0 round 2px)}
-.print-paper canvas{display:block;width:100%;height:100%;object-fit:contain;background:var(--sample-paper)}
-.print-actions{width:min(100%,380px);margin:0 auto;opacity:0;transform:translateY(8px);transition:opacity .4s ease,transform .4s ease;pointer-events:none}
-.print-theater.print-complete .print-actions{opacity:1;transform:translateY(0);pointer-events:auto}
-.print-action-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.print-action-row .primary-btn,.print-action-row .secondary-btn{min-height:46px;border-radius:var(--radius-control);font-size:13px}
-.print-links{display:flex;justify-content:center;gap:12px;margin-top:10px}.print-customize,.print-take-another{min-height:40px;padding:6px 10px;border:0;background:transparent;color:var(--ink);font-size:13px;text-decoration:underline;text-underline-offset:3px}
-.print-error-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
-.print-theater.has-error .print-actions{display:none}
-@media(max-width:600px){.print-theater{padding:10px}.print-theater-inner{min-height:94dvh;gap:10px;padding:14px 10px}.printer-scene{height:min(47dvh,380px);min-height:290px}.printer-body{top:10%;width:min(78vw,330px);height:170px}.printer-top{height:38px;padding:0 16px}.printer-face{height:88px}.printer-lens{width:46px;height:46px}.printer-slot{right:18px;bottom:14px;left:18px}.printer-status{right:16px;bottom:35px}.print-feed-window{top:calc(10% + 158px);width:min(58vw,210px);height:min(32dvh,250px)}.print-actions{margin:0}.print-action-row{gap:8px}}
-@media(prefers-reduced-motion:reduce){.print-theater,.print-theater *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.print-paper{transform:none!important}}
 .faq-card{border-color:var(--line);border-radius:var(--radius);background:var(--card);color:var(--ink)}
 .faq-item{border-color:var(--line);background:var(--card)}
 .faq-item:hover,.faq-item.is-open{border-color:var(--line);background:var(--card)}
@@ -373,17 +350,17 @@ body.camera-fit{min-height:100dvh;overflow-x:hidden;overflow-y:auto;background:v
 .app-shell.camera-fit .icon-btn{width:40px;height:40px;border:1px solid var(--line);border-radius:var(--radius-control);background:var(--card);color:var(--ink);box-shadow:none}
 .app-shell.camera-fit .icon-btn:hover{transform:translateY(-1px);background:var(--accent-soft)}
 .app-shell.camera-fit>.topbar>.booth-stepper{box-sizing:border-box;grid-column:2;grid-row:1;width:auto;min-width:360px;height:48px;min-height:48px;margin:0;padding:2px 8px;border:1px solid var(--line);border-radius:var(--radius-stepper);background:var(--card);box-shadow:none}
-.app-shell.camera-fit .stepper-list{height:100%;align-items:center}
-.app-shell.camera-fit .stepper-button{min-height:40px;flex-direction:row;align-items:center;gap:8px;padding:0 6px}
-.app-shell.camera-fit .stepper-marker{width:22px;height:22px;flex-basis:22px;border-color:var(--line);background:var(--card);color:var(--ink);box-shadow:none}
-.app-shell.camera-fit .stepper-check{width:12px;height:12px}
-.app-shell.camera-fit .stepper-step.is-current .stepper-marker{border-color:var(--accent);background:var(--accent);color:var(--accent-contrast)}
-.app-shell.camera-fit .stepper-step.is-complete .stepper-marker{border-color:var(--line);background:var(--card);color:var(--ink)}
-.app-shell.camera-fit .stepper-step.is-current .stepper-check path,.app-shell.camera-fit .stepper-step.is-upcoming .stepper-check path{opacity:0}
-.app-shell.camera-fit .stepper-step.is-current .stepper-label{color:var(--ink);font-weight:700}
-.app-shell.camera-fit .stepper-step.is-upcoming .stepper-label{color:var(--muted)}
-.app-shell.camera-fit .stepper-label{font-size:13px;letter-spacing:0}
-.app-shell.camera-fit .stepper-step:not(:last-child) .stepper-connector{top:50%;height:1px;background:repeating-linear-gradient(to right,var(--line) 0 3px,transparent 3px 6px)}
+.booth-stepper .stepper-list{height:100%;align-items:center}
+.booth-stepper .stepper-button{min-height:40px;flex-direction:row;align-items:center;gap:8px;padding:0 6px}
+.booth-stepper .stepper-marker{width:22px;height:22px;flex-basis:22px;border-color:var(--line);background:var(--card);color:var(--ink);box-shadow:none}
+.booth-stepper .stepper-check{width:12px;height:12px}
+.booth-stepper .stepper-step.is-current .stepper-marker{border-color:var(--accent);background:var(--accent);color:var(--accent-contrast)}
+.booth-stepper .stepper-step.is-complete .stepper-marker{border-color:var(--line);background:var(--card);color:var(--ink)}
+.booth-stepper .stepper-step.is-current .stepper-check path,.booth-stepper .stepper-step.is-upcoming .stepper-check path{opacity:0}
+.booth-stepper .stepper-step.is-current .stepper-label{color:var(--ink);font-weight:700}
+.booth-stepper .stepper-step.is-upcoming .stepper-label{color:var(--muted)}
+.booth-stepper .stepper-label{font-size:13px;letter-spacing:0}
+.booth-stepper .stepper-step:not(:last-child) .stepper-connector{top:50%;height:1px;background:repeating-linear-gradient(to right,var(--line) 0 3px,transparent 3px 6px)}
 .app-shell.camera-fit #cameraScreen.camera-only{display:grid;width:100%;max-width:none;min-width:0;min-height:0;grid-template-columns:280px minmax(0,1fr) 210px;grid-template-rows:minmax(0,1fr);align-items:center;gap:24px;margin:0;padding:20px 0 16px}
 .app-shell.camera-fit.setup-layout #cameraScreen.camera-only>.settings{grid-column:1;grid-row:1;display:block;width:100%;min-width:0;min-height:0;margin:0;padding:15px;border:1px solid var(--line);border-radius:var(--radius-panel);background:var(--card);box-shadow:var(--shadow)}
 .app-shell.camera-fit.setup-layout .studio-panel-title{margin:0 0 10px;color:var(--ink);font:700 18px/1.25 var(--display,Arial,sans-serif);letter-spacing:-.02em}
@@ -408,8 +385,8 @@ body.camera-fit{min-height:100dvh;overflow-x:hidden;overflow-y:auto;background:v
 .app-shell.camera-fit.setup-layout .setup-mood-choices .filters{display:flex;flex-wrap:wrap;gap:6px;overflow:visible;padding:0}
 .app-shell.camera-fit.setup-layout .setup-mood-choices .filter-chip{scroll-snap-align:none}
 .app-shell.camera-fit.setup-layout .setup-mood-choices .filter-chip::before{width:7px;height:7px;border-radius:50%;background:var(--muted);box-shadow:none}
-.app-shell.camera-fit.setup-layout .settings :is(.start-template-choice[aria-pressed="true"],.filter-chip[aria-pressed="true"],.countdown-options input:checked+span){border:2px solid var(--ink)!important;background:var(--accent-soft)!important;color:var(--ink)!important;box-shadow:none!important}
-.app-shell.camera-fit.setup-layout .settings :is(.filter-chip[aria-pressed="true"],.start-template-choice[aria-pressed="true"])::after{content:"✓";margin-left:1px;color:var(--ink);font-weight:700}
+.app-shell.camera-fit.setup-layout .settings :is(.start-template-choice[aria-checked="true"],.filter-chip[aria-checked="true"],.countdown-options input:checked+span){border:2px solid var(--ink)!important;background:var(--accent-soft)!important;color:var(--ink)!important;box-shadow:none!important}
+.app-shell.camera-fit.setup-layout .settings :is(.filter-chip[aria-checked="true"],.start-template-choice[aria-checked="true"])::after{content:"✓";margin-left:1px;color:var(--ink);font-weight:700}
 .app-shell.camera-fit.setup-layout .settings .countdown-options input:checked+span::after{content:"✓";margin-left:2px;color:var(--ink);font-weight:700}
 .app-shell.camera-fit.setup-layout .settings :is(.start-template-choice,.filter-chip,.countdown-options span,.studio-selects select):focus-visible,.app-shell.camera-fit .icon-btn:focus-visible,.app-shell.camera-fit .camera-overlay-button:focus-visible,.app-shell.camera-fit #shutter:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .app-shell.camera-fit.setup-layout #cameraScreen.camera-only>.left-column{grid-column:2;grid-row:1;display:flex;min-width:0;flex-direction:column;gap:10px;margin:0;padding:14px;border:1px solid var(--line);border-radius:var(--radius-panel);background:var(--card);box-shadow:var(--shadow)}
@@ -464,7 +441,7 @@ body.camera-fit{min-height:100dvh;overflow-x:hidden;overflow-y:auto;background:v
 .app-shell.camera-fit.setup-layout>.footer{display:flex;justify-content:center;max-width:none;margin:0;padding:12px 0 3px;border:0;color:var(--muted);font-size:13px;text-align:center}
 .app-shell.camera-fit.setup-layout .studio-trust-line{margin:0;color:var(--muted);font-size:13px;line-height:1.45;text-align:center}
 .app-shell.camera-fit.setup-layout .studio-trust-line a{color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:2px}
-.app-shell.camera-fit .stepper-label,.app-shell.camera-fit .step-label{font-size:13px;letter-spacing:0}
+.booth-stepper .stepper-label,.app-shell.camera-fit .step-label{font-size:13px;letter-spacing:0}
 .app-shell.camera-fit :is(.loading-action,.secondary-btn,.primary-btn,.preview-card,.strip-stage,.faq-card,.photo-zoom-card){border-color:var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
 @media(max-height:800px) and (min-width:900px){
   .app-shell.camera-fit.setup-layout #cameraScreen.camera-only>.left-column>.camera-shell{width:min(100%,calc((100dvh - 300px)*1.3333));align-self:center}
@@ -525,18 +502,18 @@ body.camera-fit{min-height:100dvh;overflow-x:hidden;overflow-y:auto;background:v
 /* Restore the compact horizontal progress pill used by the booth header. */
 .app-shell.camera-fit>.topbar>.booth-stepper{min-width:0;max-width:560px;overflow:hidden}
 .app-shell.camera-fit>.topbar>.booth-stepper:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
-.app-shell.camera-fit .stepper-list{display:flex;min-width:0;height:100%;align-items:center;gap:0;margin:0;padding:0;list-style:none;counter-reset:booth-step}
-.app-shell.camera-fit .stepper-step{position:relative;display:flex;min-width:0;flex:1;align-items:center;justify-content:center;counter-increment:booth-step}
-.app-shell.camera-fit .stepper-button{position:relative;z-index:1;display:flex;min-width:0;min-height:40px;flex-direction:row;align-items:center;gap:7px;padding:0 5px;border:0;background:transparent;color:var(--muted);font:500 13px/1 var(--body,Arial,sans-serif);white-space:nowrap}
-.app-shell.camera-fit .stepper-marker{position:relative;display:grid;width:22px;height:22px;flex:0 0 22px;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--muted);font-size:12px;font-weight:600}
-.app-shell.camera-fit .stepper-marker::before{content:counter(booth-step)}
-.app-shell.camera-fit .stepper-check{display:none;width:12px;height:12px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}
-.app-shell.camera-fit .stepper-step.is-complete .stepper-marker::before{content:""}
-.app-shell.camera-fit .stepper-step.is-complete .stepper-check{display:block}
-.app-shell.camera-fit .stepper-step.is-current .stepper-marker{border-color:var(--accent);background:var(--accent);color:var(--accent-contrast)}
-.app-shell.camera-fit .stepper-step.is-current .stepper-label{color:var(--ink);font-weight:700}
-.app-shell.camera-fit .stepper-step.is-upcoming .stepper-label{color:var(--muted)}
-.app-shell.camera-fit .stepper-connector{position:absolute;z-index:0;top:50%;right:-2px;width:calc(100% - 40px);height:1px;transform:translate(50%,-50%);background:repeating-linear-gradient(to right,var(--line) 0 2px,transparent 2px 5px);pointer-events:none}
+.booth-stepper .stepper-list{display:flex;min-width:0;height:100%;align-items:center;gap:0;margin:0;padding:0;list-style:none;counter-reset:booth-step}
+.booth-stepper .stepper-step{position:relative;display:flex;min-width:0;flex:1;align-items:center;justify-content:center;counter-increment:booth-step}
+.booth-stepper .stepper-button{position:relative;z-index:1;display:flex;min-width:0;min-height:40px;flex-direction:row;align-items:center;gap:7px;padding:0 5px;border:0;background:transparent;color:var(--muted);font:500 13px/1 var(--body,Arial,sans-serif);white-space:nowrap}
+.booth-stepper .stepper-marker{position:relative;display:grid;width:22px;height:22px;flex:0 0 22px;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--muted);font-size:12px;font-weight:600}
+.booth-stepper .stepper-marker::before{content:counter(booth-step)}
+.booth-stepper .stepper-check{display:none;width:12px;height:12px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2}
+.booth-stepper .stepper-step.is-complete .stepper-marker::before{content:""}
+.booth-stepper .stepper-step.is-complete .stepper-check{display:block}
+.booth-stepper .stepper-step.is-current .stepper-marker{border-color:var(--accent);background:var(--accent);color:var(--accent-contrast)}
+.booth-stepper .stepper-step.is-current .stepper-label{color:var(--ink);font-weight:700}
+.booth-stepper .stepper-step.is-upcoming .stepper-label{color:var(--muted)}
+.booth-stepper .stepper-connector{position:absolute;z-index:0;top:50%;right:-2px;width:calc(100% - 40px);height:1px;transform:translate(50%,-50%);background:repeating-linear-gradient(to right,var(--line) 0 2px,transparent 2px 5px);pointer-events:none}
 
 /* Countdown radios are visually hidden but remain keyboard-operable. */
 .app-shell.camera-fit.setup-layout .countdown-options input:checked+span{border:2px solid var(--ink);background:var(--accent-soft);color:var(--ink)}
@@ -556,7 +533,7 @@ body.camera-fit{min-height:100dvh;overflow-x:hidden;overflow-y:auto;background:v
 .app-shell.camera-fit.setup-layout .studio-progress .progress-row{display:flex;min-height:34px;flex-direction:column;align-items:center;justify-content:center;gap:7px}
 .app-shell.camera-fit.setup-layout .studio-progress .progress-text{display:block;min-height:18px;line-height:18px}
 .app-shell.camera-fit.setup-layout .studio-progress .shot-dots{align-self:center;width:min(100%,clamp(120px,min(16vw,18vh),210px));height:auto;grid-template-rows:repeat(var(--shot-count,4),auto);gap:6px;padding:9px;border-radius:4px;transform:rotate(1deg)}
-.app-shell.camera-fit.setup-layout .settings :is(.start-template-choice[aria-pressed="true"],.filter-chip[aria-pressed="true"])::after{content:"✓";margin-left:1px;color:var(--ink);font-weight:700}
+.app-shell.camera-fit.setup-layout .settings :is(.start-template-choice[aria-checked="true"],.filter-chip[aria-checked="true"])::after{content:"✓";margin-left:1px;color:var(--ink);font-weight:700}
 .app-shell.camera-fit.setup-layout .shot-thumbnail,.app-shell.camera-fit.setup-layout .shot-dots[data-frame="modern"] .shot-thumbnail,.app-shell.camera-fit.setup-layout .shot-dots[data-frame="film"] .shot-thumbnail{aspect-ratio:4/3}
 .app-shell.camera-fit.setup-layout .camera-control-toolbar.camera-overlay-controls{grid-template-columns:40px 40px minmax(0,1fr) 40px 40px}
 .app-shell.camera-fit.setup-layout .camera-control-toolbar .camera-overlay-button{width:40px;height:40px;flex-basis:40px;border-radius:8px}
@@ -571,8 +548,8 @@ body.camera-fit{min-height:100dvh;overflow-x:hidden;overflow-y:auto;background:v
   .app-shell.camera-fit.setup-layout .camera-control-toolbar .camera-overlay-button{width:40px;height:40px;flex-basis:40px}
 }
 @media(max-width:899px){
-  .app-shell.camera-fit .stepper-list{gap:0}
-  .app-shell.camera-fit .stepper-button{gap:5px;padding-inline:2px}
+  .booth-stepper .stepper-list{gap:0}
+  .booth-stepper .stepper-button{gap:5px;padding-inline:2px}
   .app-shell.camera-fit.setup-layout .studio-progress{width:min(100%,340px);height:auto;container-type:normal}
   .app-shell.camera-fit.setup-layout .studio-progress .progress-row{flex-direction:column}
   .app-shell.camera-fit.setup-layout .studio-progress .shot-dots{width:min(60vw,240px);height:auto;grid-template-rows:repeat(var(--shot-count,4),auto)}
@@ -580,12 +557,142 @@ body.camera-fit{min-height:100dvh;overflow-x:hidden;overflow-y:auto;background:v
   .app-shell.camera-fit.setup-layout .camera-control-toolbar .camera-overlay-button{width:40px;height:40px;flex-basis:40px}
 }
 @media(max-width:430px){
-  .app-shell.camera-fit .stepper-button{gap:3px}
-  .app-shell.camera-fit .stepper-label{font-size:11px}
-  .app-shell.camera-fit .stepper-step.is-upcoming .stepper-label{display:none}
+  .booth-stepper .stepper-button{gap:3px}
+  .booth-stepper .stepper-label{font-size:11px}
+  .booth-stepper .stepper-step.is-upcoming .stepper-label{display:none}
 }
 @media(prefers-reduced-motion:reduce){
   .app-shell.camera-fit.setup-layout *,.app-shell.camera-fit.setup-layout *::before,.app-shell.camera-fit.setup-layout *::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+
+/* Studio accents shared by Setup and Shoot. */
+:root{--setup-blush:#f6c9cf;--setup-butter:#f8e3a0}
+#boothApp.app-shell.camera-fit.setup-layout .setup-settings-card,
+#boothApp.app-shell.camera-fit.setup-layout .left-column{border-radius:22px}
+#boothApp.app-shell.camera-fit.setup-layout .studio-panel-title{font-size:20px}
+#boothApp.app-shell.camera-fit.setup-layout .setup-group{padding-block:12px}
+#boothApp.app-shell.camera-fit.setup-layout .setup-radio-setting{min-width:0;padding:10px 0;border-top:1px solid var(--line)}
+#boothApp.app-shell.camera-fit.setup-layout .setup-radio-setting legend{margin:0 0 8px;padding:0;color:var(--ink);font-size:13px;font-weight:600}
+#boothApp.app-shell.camera-fit.setup-layout .setup-radio-options{display:flex;flex-wrap:wrap;gap:7px}
+#boothApp.app-shell.camera-fit.setup-layout .setup-radio-options label{display:block;min-width:0}
+#boothApp.app-shell.camera-fit.setup-layout .setup-radio-options span{display:flex;min-width:42px;min-height:44px;align-items:center;justify-content:center;gap:4px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-size:13px;line-height:1;white-space:nowrap}
+#boothApp.app-shell.camera-fit.setup-layout .setup-radio-options input:checked+span{border:2px solid var(--ink);font-weight:700}
+#boothApp.app-shell.camera-fit.setup-layout input[name="studioCountdown"]:checked+span{border-color:var(--accent);background:var(--accent);color:var(--accent-contrast)}
+#boothApp.app-shell.camera-fit.setup-layout input[name="setupPhotoCount"]:checked+span{border-color:var(--setup-butter);background:var(--setup-butter);color:var(--ink)}
+#boothApp.app-shell.camera-fit.setup-layout input[name="setupShotInterval"]:checked+span{border-color:var(--setup-blush);background:var(--setup-blush);color:var(--ink)}
+#boothApp.app-shell.camera-fit.setup-layout .setup-radio-options input:focus-visible+span,
+#boothApp.app-shell.camera-fit.setup-layout .countdown-options input:focus-visible+span{outline:2px solid var(--focus);outline-offset:2px}
+#boothApp.app-shell.camera-fit.setup-layout .settings .setup-radio-options input:checked+span::after,
+#boothApp.app-shell.camera-fit.setup-layout .settings .countdown-options input:checked+span::after{content:"✓";font-weight:700}
+#boothApp.app-shell.camera-fit.setup-layout .setup-radio-options input:checked+span::after{margin-left:2px}
+#boothApp.app-shell.camera-fit.setup-layout .start-template-choice,
+#boothApp.app-shell.camera-fit.setup-layout .setup-mood-choices .filter-chip{min-height:44px;border-radius:999px}
+#boothApp.app-shell.camera-fit.setup-layout .settings .start-template-choice[aria-checked="true"],
+#boothApp.app-shell.camera-fit.setup-layout .settings .filter-chip[aria-checked="true"]{border:2px solid var(--ink)!important;background:var(--card)!important;color:var(--ink)!important}
+#boothApp.app-shell.camera-fit.setup-layout .setup-chip-icon{display:inline-flex;width:17px;height:17px;flex:0 0 17px;align-items:center;justify-content:center}
+#boothApp.app-shell.camera-fit.setup-layout .setup-chip-icon svg{display:block;width:100%;height:100%}
+#boothApp.app-shell.camera-fit.setup-layout .setup-settings-card .filter-chip::before{display:none}
+
+#boothApp.app-shell.camera-fit.setup-layout .camera-shell{isolation:isolate}
+#boothApp.app-shell.camera-fit.setup-layout .setup-camera-artwork{position:absolute;z-index:3;inset:0;overflow:visible;pointer-events:none;color:var(--accent)}
+#boothApp.app-shell.camera-fit.setup-layout .setup-curtain{position:absolute;top:0;left:0;width:100%;height:72px;filter:none}
+#boothApp.app-shell.camera-fit.setup-layout .setup-film-rail{position:absolute;inset:68px 0 0;width:100%;height:calc(100% - 68px);color:var(--ink);filter:none}
+#boothApp.app-shell.camera-fit.setup-layout .camera-control-toolbar{z-index:8}
+#boothApp.app-shell.camera-fit.setup-layout .live-pill,
+#boothApp.app-shell.camera-fit.setup-layout .shot-count-label{z-index:9;top:80px}
+#boothApp.app-shell.camera-fit.setup-layout .setup-heart-doodle{position:absolute;z-index:5;top:-23px;left:-21px;width:25px;height:29px;transform:rotate(-14deg);color:var(--muted);pointer-events:none}
+#boothApp.app-shell.camera-fit.setup-layout .setup-heart-doodle svg{width:100%;height:100%;stroke:currentColor;stroke-width:2}
+#boothApp.app-shell.camera-fit.setup-layout .studio-progress{position:relative;padding:15px 10px 9px;border:1px solid var(--line);border-radius:16px;background-color:var(--card);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Ccircle cx='2' cy='3' r='.35' fill='%23a3483d' fill-opacity='.10'/%3E%3Ccircle cx='9' cy='8' r='.35' fill='%23a3483d' fill-opacity='.08'/%3E%3C/svg%3E");box-shadow:var(--shadow)}
+#boothApp.app-shell.camera-fit.setup-layout .setup-strip-tape{position:absolute;z-index:3;top:47px;left:50%;width:76px;height:20px;transform:translateX(-50%) rotate(-3deg);background-color:var(--setup-blush);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M-3 12 9 0h4L1 12z' fill='%23fffefa' fill-opacity='.55'/%3E%3C/svg%3E");opacity:.9;pointer-events:none}
+#boothApp.app-shell.camera-fit.setup-layout .studio-progress .shot-dots{position:relative;z-index:1;margin-top:10px;padding:13px 11px 36px;border-radius:2px;background:var(--sample-paper);box-shadow:0 2px 4px #292a2b18;transform:rotate(1deg)}
+#boothApp.app-shell.camera-fit.setup-layout .shot-thumbnail.captured{animation:setup-photo-pop .28s cubic-bezier(.32,.72,0,1) both}
+@keyframes setup-photo-pop{from{transform:translateY(5px);opacity:.55}to{transform:translateY(0);opacity:1}}
+#boothApp.app-shell.camera-fit.setup-layout .setup-strip-caption{position:absolute;z-index:2;right:0;bottom:11px;left:0;color:var(--ink);font:500 22px/1 'Caveat Setup','Caveat',cursive;text-align:center;transform:rotate(-2deg);pointer-events:none}
+#boothApp.app-shell.camera-fit.setup-layout .setup-cheese-note{position:absolute;right:0;bottom:-29px;display:flex;align-items:center;gap:4px;color:var(--muted);font:500 17px/1 'Caveat Setup','Caveat',cursive;transform:rotate(-4deg);pointer-events:none}
+#boothApp.app-shell.camera-fit.setup-layout .setup-cheese-note svg{width:28px;height:20px;stroke:currentColor;stroke-width:1.5}
+
+@media(max-width:1100px) and (min-width:900px){
+  #boothApp.app-shell.camera-fit.setup-layout #cameraScreen.camera-only{grid-template-columns:minmax(0,1fr) 220px;grid-template-rows:auto auto;align-items:start}
+  #boothApp.app-shell.camera-fit.setup-layout #cameraScreen.camera-only>.settings{grid-column:1/-1;grid-row:2}
+}
+@media(max-width:899px){
+  #boothApp.app-shell.camera-fit.setup-layout .studio-progress{padding-top:14px}
+  #boothApp.app-shell.camera-fit.setup-layout .studio-progress .shot-dots{margin-top:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  #boothApp.app-shell.camera-fit.setup-layout .setup-heart-doodle,
+  #boothApp.app-shell.camera-fit.setup-layout .setup-strip-tape,
+  #boothApp.app-shell.camera-fit.setup-layout .setup-strip-caption,
+  #boothApp.app-shell.camera-fit.setup-layout .setup-cheese-note{transform:none}
+  #boothApp.app-shell.camera-fit.setup-layout .shot-thumbnail.captured{animation:none}
+}
+
+/* The studio layout enables these camera and strip decorations. */
+.setup-film-frame,.setup-strip-wrap{display:contents}
+.setup-curtain-band,.setup-film-artwork,.setup-heart-doodle,.setup-strip-tape,.setup-strip-caption,.setup-cheese-note{display:none}
+
+/* Studio controls and ornaments stay outside the camera image. */
+#boothApp.app-shell.camera-fit.setup-layout .setup-settings-card fieldset{box-sizing:border-box;min-inline-size:0;margin:0;padding:0;border:0}
+#boothApp.app-shell.camera-fit.setup-layout .setup-settings-card legend{display:block;width:auto;margin:0 0 8px;padding:0;color:var(--ink);font-size:13px;font-weight:600;line-height:1.2}
+#boothApp.app-shell.camera-fit.setup-layout .setup-radio-setting{padding:10px 0;border-top:1px solid var(--line)}
+#boothApp.app-shell.camera-fit.setup-layout .countdown-setting{min-inline-size:0;margin:0;padding:0 0 11px;border:0}
+#boothApp.app-shell.camera-fit.setup-layout .countdown-setting legend{display:block;margin:0 0 8px;padding:0;font-size:13px;font-weight:600}
+
+#boothApp.app-shell.camera-fit.setup-layout .left-column{align-self:start;overflow:hidden}
+#boothApp.app-shell.camera-fit.setup-layout #cameraScreen.camera-only{align-items:start;align-content:start}
+#boothApp.app-shell.camera-fit.setup-layout #cameraScreen.camera-only>.settings,
+#boothApp.app-shell.camera-fit.setup-layout #cameraScreen.camera-only>.left-column,
+#boothApp.app-shell.camera-fit.setup-layout #cameraScreen.camera-only>.studio-progress{align-self:start}
+#boothApp.app-shell.camera-fit.setup-layout .camera-shell{display:flex;flex-direction:column;align-self:start;overflow:hidden;border-radius:12px}
+#boothApp.app-shell.camera-fit.setup-layout .setup-curtain-band{position:relative;z-index:2;display:block;width:100%;height:50px;flex:none;overflow:hidden;background:var(--accent);pointer-events:none}
+#boothApp.app-shell.camera-fit.setup-layout .setup-curtain{display:block;width:100%;height:100%;color:var(--accent)}
+#boothApp.app-shell.camera-fit.setup-layout .setup-curtain path:last-child{stroke:var(--setup-butter);stroke-width:3}
+#boothApp.app-shell.camera-fit.setup-layout .setup-film-frame{position:relative;z-index:1;display:block;width:100%;box-sizing:border-box;overflow:hidden;padding:0 32px;background:var(--ink)}
+#boothApp.app-shell.camera-fit.setup-layout .setup-film-artwork{position:absolute;z-index:0;display:block;inset:0;overflow:hidden;pointer-events:none}
+#boothApp.app-shell.camera-fit.setup-layout .setup-film-rail{display:block;width:100%;height:100%;color:var(--ink);filter:none}
+#boothApp.app-shell.camera-fit.setup-layout .camera-shell .camera-view{position:relative;z-index:1;width:100%;aspect-ratio:4/3;border-radius:3px;background:var(--sample-slot)}
+#boothApp.app-shell.camera-fit.setup-layout .camera-shell .live-pill,
+#boothApp.app-shell.camera-fit.setup-layout .camera-shell .shot-count-label{top:10px;z-index:9}
+#boothApp.app-shell.camera-fit.setup-layout .setup-heart-doodle{display:block;top:8px;left:8px;z-index:3}
+
+#boothApp.app-shell.camera-fit.setup-layout .studio-progress{display:flex;min-width:0;height:auto;min-height:0;align-self:start;flex-direction:column;align-items:center;justify-content:flex-start;gap:0;margin-top:50px;padding:0;border:0;background:none;box-shadow:none}
+#boothApp.app-shell.camera-fit.setup-layout .studio-progress .progress-row{display:flex;width:100%;min-height:0;flex:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;margin:0 0 24px}
+#boothApp.app-shell.camera-fit.setup-layout .setup-strip-wrap{position:relative;display:block;width:min(100%,clamp(120px,min(16vw,18vh),210px));height:auto;flex:none;margin:0 auto}
+#boothApp.app-shell.camera-fit.setup-layout .setup-strip-wrap .shot-dots{position:relative;display:grid;width:100%;height:auto;grid-template-rows:repeat(var(--shot-count,4),auto);gap:6px;margin:0;padding:13px 11px 36px;border:1px solid var(--line);border-radius:2px;background:var(--sample-paper);box-shadow:0 2px 4px #292a2b18;transform:rotate(1deg)}
+#boothApp.app-shell.camera-fit.setup-layout .setup-strip-tape{position:absolute;z-index:3;display:block;top:-10px;left:50%;width:70px;height:20px;transform:translateX(-50%) rotate(-3deg);background-color:var(--setup-blush);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M-3 12 9 0h4L1 12z' fill='%23fffefa' fill-opacity='.55'/%3E%3C/svg%3E");pointer-events:none}
+#boothApp.app-shell.camera-fit.setup-layout .setup-strip-caption{position:absolute;z-index:2;display:block;right:0;bottom:8px;left:0;color:var(--ink);font:500 22px/1 'Caveat Setup','Caveat',cursive;text-align:center;transform:rotate(-2deg);pointer-events:none}
+
+#boothApp.app-shell.camera-fit.setup-layout .setup-summary-row{display:flex;min-width:0;align-items:center;justify-content:center;gap:8px;flex-wrap:nowrap}
+#boothApp.app-shell.camera-fit.setup-layout .setup-summary-row .capture-summary{flex:0 1 auto;margin:0;white-space:nowrap}
+#boothApp.app-shell.camera-fit.setup-layout .setup-cheese-note{position:static;display:flex;flex:none;align-items:center;gap:3px;color:var(--muted);font:500 16px/1 'Caveat Setup','Caveat',cursive;white-space:nowrap;transform:rotate(-3deg);pointer-events:none}
+#boothApp.app-shell.camera-fit.setup-layout .setup-cheese-note svg{width:24px;height:18px;flex:none;stroke:currentColor;stroke-width:1.5}
+
+#boothApp.app-shell.camera-fit.setup-layout .countdown-options span{box-sizing:border-box;min-height:44px}
+#boothApp.app-shell.camera-fit.setup-layout input[name="studioCountdown"]:checked+span{border:2px solid var(--card)!important;background:var(--accent)!important;color:#fffefa!important;outline:1px solid var(--accent);outline-offset:1px;transform:rotate(-2deg)}
+#boothApp.app-shell.camera-fit.setup-layout .countdown-options input:checked+span::after{content:"✓";margin-left:2px;color:#fffefa;font-weight:700}
+#boothApp.app-shell.camera-fit.setup-layout .settings .setup-chip-icon{width:15px;height:15px;flex-basis:15px}
+
+#boothApp.app-shell.camera-fit.setup-layout .footer{margin-top:16px;padding-top:16px}
+@media(max-width:899px){
+  #boothApp.app-shell.camera-fit.setup-layout .setup-film-frame{padding:0 2px;border-inline:2px solid var(--ink)}
+  #boothApp.app-shell.camera-fit.setup-layout .setup-film-rail{display:none}
+  #boothApp.app-shell.camera-fit.setup-layout .studio-progress{margin-top:0}
+  #boothApp.app-shell.camera-fit.setup-layout .setup-summary-row{gap:4px}
+}
+@media(max-width:430px){
+  #boothApp.app-shell.camera-fit.setup-layout .setup-summary-row .capture-summary{font-size:9px}
+  #boothApp.app-shell.camera-fit.setup-layout .setup-cheese-note{font-size:14px}
+  #boothApp.app-shell.camera-fit.setup-layout .setup-cheese-note svg{width:18px}
+}
+@media(min-width:900px) and (max-height:850px){
+  #boothApp.app-shell.camera-fit.setup-layout{height:auto;min-height:100dvh;grid-template-rows:72px auto auto;overflow:visible}
+  #boothApp.app-shell.camera-fit.setup-layout #cameraScreen.camera-only{align-self:start}
+}
+@media(min-width:900px) and (max-width:1100px){
+  #boothApp.app-shell.camera-fit.setup-layout #cameraScreen.camera-only{grid-template-columns:minmax(220px,260px) minmax(0,1fr) clamp(120px,16vw,170px);grid-template-rows:auto;align-items:start;gap:16px;padding-block:12px}
+  #boothApp.app-shell.camera-fit.setup-layout #cameraScreen.camera-only>.settings{grid-column:1;grid-row:1;display:block}
+  #boothApp.app-shell.camera-fit.setup-layout #cameraScreen.camera-only>.left-column{grid-column:2;grid-row:1}
+  #boothApp.app-shell.camera-fit.setup-layout .studio-progress{grid-column:3;grid-row:1}
 }
 
 /* FAQ dialog layout and accordion styling restored after the homepage cleanup. */
@@ -692,4 +799,222 @@ body.camera-fit{min-height:100dvh;overflow-x:hidden;overflow-y:auto;background:v
   .hero-rotating-word{transition:none!important;transform:none!important;opacity:0!important}
   .hero-rotating-word.is-current{opacity:1!important}
   .hero-rotating-word:not(.is-current){display:none!important}
+}
+
+.print-theater{position:fixed;z-index:100;inset:0;display:none;overflow-x:hidden;overflow-y:auto;align-items:stretch;justify-content:center;padding:0;background:var(--paper);backdrop-filter:none;opacity:0;transition:opacity .2s ease}
+.print-theater.open{display:flex;opacity:1;animation:printFadeIn .2s ease both}
+.print-theater-inner{box-sizing:border-box;display:flex;width:min(100%,760px);min-height:100vh;min-height:100dvh;flex:1 0 auto;flex-direction:column;align-items:center;justify-content:flex-start;gap:clamp(6px,1.1dvh,11px);padding:16px 24px;color:var(--ink);text-align:center}
+.print-theater .booth-stepper{display:block;box-sizing:border-box;width:min(100%,430px);min-height:48px;margin:0;padding:2px 8px;border:1px solid var(--line);border-radius:var(--radius-stepper);background:var(--card);color:var(--ink)}
+.print-title{flex:none;padding:0}
+.print-title h1{margin:2px 0;color:var(--ink);font:700 clamp(25px,4vw,36px)/1.12 var(--display,Arial,sans-serif);letter-spacing:-.03em}
+.print-title p{margin:0;color:var(--muted);font-size:14px}
+.print-status{min-height:18px;flex:none;margin:0;color:var(--muted);font-size:13px}
+.print-theater.print-complete .print-status{visibility:hidden}
+.print-stage{--result-strip-height:clamp(340px,55dvh,570px);position:relative;display:flex;width:min(100%,400px);height:var(--result-strip-height);min-height:0;flex:none;align-items:flex-start;justify-content:center;isolation:isolate;overflow:visible}
+.print-product{position:relative;display:flex;width:fit-content;max-width:89%;height:100%;flex-direction:column;align-items:center;transform:rotate(1.5deg)}
+.print-cap{position:absolute;z-index:2;top:0;left:50%;width:110%;height:50px;transform:translateX(-50%);border:1px solid var(--line);border-radius:13px 13px 7px 7px;background:var(--card);box-shadow:0 5px 8px #292a2b24}
+.print-cap::before{position:absolute;top:10px;left:50%;width:26px;height:4px;transform:translateX(-50%);border-radius:4px;background:#c6bfb3;content:""}
+.print-cap-slot{position:absolute;right:8%;bottom:5px;left:8%;height:8px;border-radius:8px;background:#292a2b;box-shadow:0 2px 4px #0004}
+.print-cap-light{position:absolute;top:11px;right:12px;width:9px;height:9px;border:2px solid var(--card);border-radius:50%;background:var(--accent);box-shadow:0 0 0 1px var(--line)}
+.print-feed-window{position:relative;display:flex;width:fit-content;max-width:100%;min-height:0;flex:1;margin-top:42px;overflow:hidden;filter:none}
+.print-paper{position:relative;display:grid;width:fit-content;max-width:100%;height:fit-content;max-height:calc(var(--result-strip-height) - 52px);margin:0 auto;padding:8px;border:1px solid var(--line);background:var(--sample-paper);box-shadow:0 10px 20px #292a2b24,inset 0 0 0 1px #fff;transform:translateY(-82%);transform-origin:50% 0;opacity:0}
+.print-paper img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(var(--result-strip-height) - 70px);object-fit:contain;background:var(--sample-paper)}
+.print-paper img[hidden]{display:none!important}
+.print-theater.feeding .print-paper{will-change:transform,opacity}
+.print-theater.printed .print-paper{transform:translateY(0);opacity:1}
+.print-actions{width:min(100%,380px);flex:none;margin:0;visibility:hidden;opacity:0;transform:translateY(6px);transition:opacity .2s ease,transform .2s ease;pointer-events:none}
+.print-theater.print-complete .print-actions{visibility:visible;opacity:1;transform:translateY(0);pointer-events:auto}
+.print-action-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.print-action-row .primary-btn,.print-action-row .secondary-btn{box-sizing:border-box;min-width:44px;min-height:48px;height:auto;padding:10px 14px;border-radius:7px;font-size:14px}
+.print-action-row .primary-btn{border:0;background:var(--ink);color:var(--card);box-shadow:0 4px 0 var(--accent);transition:transform .2s cubic-bezier(.32,.72,0,1),box-shadow .2s ease}
+.print-action-row .primary-btn:hover{transform:translateY(-1px)}
+.print-action-row .primary-btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--accent)}
+.print-action-row .primary-btn:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.print-action-row .secondary-btn{border:1px solid var(--ink);background:var(--card);color:var(--ink);box-shadow:none;transition:transform .2s cubic-bezier(.32,.72,0,1),background-color .2s ease}
+.print-action-row .secondary-btn:hover{transform:translateY(-1px);background:var(--sample-paper)}
+.print-action-row .secondary-btn:active{transform:translateY(1px)}
+.print-action-row .secondary-btn:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.print-links{display:flex;justify-content:center;gap:12px;margin-top:6px}
+.print-customize,.print-take-another{min-height:44px;padding:6px 10px;border:0;background:transparent;color:var(--ink);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.print-customize:focus-visible,.print-take-another:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.print-error-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.print-theater.has-error .print-actions{display:none}
+.print-theater.has-error .print-stage{display:none}
+.print-theater.is-building .print-paper{will-change:transform,opacity}
+@media(max-height:850px){.print-stage{--result-strip-height:clamp(230px,36dvh,310px)}}
+@media(max-width:600px){.print-theater-inner{gap:clamp(5px,1dvh,8px);padding:16px 12px}.print-stage{width:min(100%,360px)}.print-product{max-width:89%}.print-theater .booth-stepper{min-height:44px}.print-action-row{gap:10px}.print-action-row .primary-btn,.print-action-row .secondary-btn{padding-inline:8px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){.print-theater,.print-theater *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.print-paper{transform:none;opacity:1}}
+
+/* Personalize uses the booth header and its own, unblurred work area. */
+#boothApp.personalizing {
+  height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
+}
+#boothApp.personalizing > .footer { display: none; }
+.personalize-screen {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 16px;
+  padding-top: clamp(18px, 3dvh, 30px);
+  color: var(--ink);
+}
+.personalize-screen h1 {
+  margin: 0;
+  font: 700 clamp(24px, 3vw, 38px)/1.1 var(--display);
+  letter-spacing: -.035em;
+}
+.personalize-content {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 64px);
+}
+.personalize-preview {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+  padding: 5px;
+}
+.personalize-preview canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: calc(100% - 10px);
+  max-height: calc(100% - 10px);
+  margin: auto;
+  object-fit: contain;
+}
+#personalizeRenderError {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: 12px;
+  background: var(--card);
+  text-align: center;
+}
+.personalize-options {
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-inline: 4px 12px;
+}
+.personalize-options > section { padding: 14px 0; }
+.personalize-options > section:first-child { padding-top: 4px; }
+.personalize-options > section + section { border-top: 1px solid var(--line); }
+.personalize-options h2, .personalize-label {
+  display: block;
+  margin: 0 0 10px;
+  font: 700 16px/1.3 var(--body);
+}
+.personalize-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 84px), 1fr));
+  gap: 8px;
+}
+.personalize-tile {
+  position: relative;
+  display: grid;
+  min-height: 44px;
+  grid-template-rows: 66px auto;
+  place-items: center;
+  gap: 4px;
+  padding: 6px 3px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  color: var(--ink);
+  font: 500 13px/1.15 var(--body);
+}
+.personalize-tile span { grid-row: 2; }
+.personalize-tile canvas {
+  width: auto;
+  max-width: 32px;
+  height: 66px;
+  object-fit: contain;
+}
+.mood-tiles .personalize-tile canvas {
+  width: min(100%, 60px);
+  max-width: none;
+  height: 60px;
+  border-radius: 4px;
+}
+.personalize-tile[aria-checked="true"] { border-color: var(--ink); font-weight: 700; }
+.personalize-tile[aria-checked="true"]::after {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  content: "✓";
+  font-size: 13px;
+}
+.personalize-options #caption { width: 100%; height: 44px; font-size: 15px; }
+.personalize-date, .personalize-date label { display: flex; align-items: center; gap: 8px; }
+.personalize-date { min-height: 44px; flex-wrap: wrap; column-gap: 14px; font-size: 14px; }
+.personalize-date label { min-height: 44px; cursor: pointer; }
+.personalize-date input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
+.personalize-photos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 104px));
+  gap: 8px;
+}
+.personalize-photos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 4px;
+  filter: var(--preview-filter, none);
+}
+.personalize-photos button, .personalize-actions button {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 600 14px/1.2 var(--body);
+}
+.personalize-photos button { width: 100%; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+#personalizeRetakeError, #personalizeRenderError { font-size: 14px; }
+.personalize-actions {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0 max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+}
+.personalize-actions button { padding: 0 12px; }
+.personalize-actions button:not(.personalize-done):hover { text-decoration: underline; }
+.personalize-actions .personalize-done {
+  min-width: min(36vw, 148px);
+  min-height: 48px;
+  margin-inline-start: auto;
+  border-bottom: 4px solid var(--accent);
+  border-radius: var(--radius-home-cta);
+  background: var(--ink);
+  color: var(--card);
+  transition: transform .16s ease;
+}
+.personalize-done:hover { transform: translateY(-1px); }
+.personalize-done:active { transform: translateY(2px); }
+@media (max-width: 899px) {
+  #boothApp.personalizing { height: auto; min-height: 100dvh; grid-template-rows: auto 1fr; overflow: visible; }
+  .personalize-screen { grid-template-rows: auto 1fr auto; }
+  .personalize-content { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; gap: 12px; }
+  .personalize-preview { height: min(40dvh, 440px); }
+  .personalize-options { overflow: visible; padding-inline: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .personalize-done { transition: none; }
+  .personalize-done:is(:hover, :active) { transform: none; }
 }

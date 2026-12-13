@@ -1,27 +1,26 @@
-import type { Filter } from './types';
+export const MOODS = [
+  { id: 'original', name: 'Original', filter: 'none' },
+  { id: 'bw', name: 'B&W', filter: 'grayscale(1) contrast(1.04)' },
+  { id: 'vintage', name: 'Vintage', filter: 'sepia(.4) contrast(.85) saturate(.8)' },
+  { id: 'warm', name: 'Warm', filter: 'sepia(.14) saturate(1.08) brightness(1.04)' },
+  { id: 'cool', name: 'Cool', filter: 'saturate(.84) hue-rotate(10deg) contrast(1.08)' },
+  { id: 'soft', name: 'Soft', filter: 'brightness(1.13) contrast(.84) saturate(.72)' },
+  { id: 'rose', name: 'Rose', filter: 'sepia(.12) saturate(1.16) hue-rotate(-35deg)' },
+  { id: 'lavender', name: 'Lavender', filter: 'sepia(.14) hue-rotate(28deg) saturate(.82) brightness(1.09)' },
+  { id: 'golden', name: 'Golden', filter: 'sepia(.36) saturate(1.38) contrast(1.05)' },
+  { id: 'crisp', name: 'Crisp', filter: 'contrast(1.22) saturate(1.12)' },
+  { id: 'y2k', name: 'Y2K', filter: 'saturate(1.55) contrast(1.07) hue-rotate(-15deg)' },
+] as const;
 
-export const filterCss: Record<Filter, string> = {
-  original: 'none',
-  bw: 'grayscale(1) contrast(1.04)',
-  vintage: 'sepia(.35) contrast(.92) saturate(.82)',
-  warm: 'saturate(1.16) sepia(.12)',
-  cool: 'saturate(.9) hue-rotate(8deg)',
-  soft: 'saturate(.82) brightness(1.08) contrast(.92)',
-  rose: 'sepia(.12) saturate(1.16) hue-rotate(325deg)',
-  film: 'sepia(.18) contrast(1.12) saturate(.85)',
-  fade: 'brightness(1.09) contrast(.82) saturate(.82)',
-  crisp: 'contrast(1.12) saturate(1.08)',
-  lavender: 'saturate(.88) hue-rotate(20deg)',
-  golden: 'sepia(.2) saturate(1.35) brightness(1.02)',
-  matte: 'contrast(.88) brightness(1.04) saturate(.78)',
-  sepia: 'sepia(.58) saturate(.82) contrast(1.04)',
-  dreamy: 'brightness(1.1) saturate(.9) contrast(.9)',
-  y2k: 'saturate(1.35) contrast(1.04) hue-rotate(-7deg)',
-  noir: 'grayscale(1) contrast(1.2) brightness(.9)',
-  glow: 'brightness(1.08) contrast(.94) saturate(1.2)',
-  peach: 'sepia(.15) saturate(1.22) hue-rotate(344deg)',
-};
+export type Filter = typeof MOODS[number]['id'];
+
+// The legacy restore point also reads the filter map.
+export const filterCss: Readonly<Record<string, string>> = Object.fromEntries(MOODS.map(mood => [mood.id, mood.filter]));
 
 export function getFilterCss(filter: Filter): string {
-  return filterCss[filter];
+  return filterCss[filter] ?? 'none';
+}
+
+export function restoreMood(value: unknown): Filter {
+  return MOODS.find(mood => mood.id === value)?.id ?? 'original';
 }
