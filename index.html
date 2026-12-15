@@ -37,7 +37,7 @@
             <div class="sample-printer" aria-hidden="true"><span class="printer-light"></span><span class="printer-slot"></span></div>
             <div class="sample-output">
               <div class="sample-paper">
-                <div class="sample-strip-photos" id="sampleStripPhotos" role="group" aria-label="Four photos on a sample Snappy Baby strip"></div>
+                <div class="sample-strip-photos" id="sampleStripPhotos" role="group" aria-label="Four illustrations on a sample Snappy Baby strip"></div>
               </div>
             </div>
           </div>
@@ -50,26 +50,31 @@
             <div class="how-visual how-settings-visual" aria-hidden="true">
               <div class="how-setting-group"><span class="how-setting-label">COUNTDOWN</span><div class="how-chips"><span>Off</span><span class="is-selected">3 sec</span><span>5 sec</span><span>10 sec</span></div></div>
               <div class="how-setting-group"><span class="how-setting-label">PHOTOS</span><div class="how-chips"><span>2</span><span class="is-selected">4</span></div></div>
-              <div class="how-setting-group"><span class="how-setting-label">FRAME</span><div class="how-chips"><span class="is-selected">Classic</span><span>Midnight Film</span><span>Pastel</span></div></div>
-              <div class="how-setting-group"><span class="how-setting-label">MOOD</span><div class="how-chips how-mood-chips"><span><i class="mood-swatch original"></i>Original</span><span class="is-selected"><i class="mood-swatch bw"></i>B&amp;W</span><span><i class="mood-swatch warm"></i>Warm</span><span><i class="mood-swatch film"></i>Film</span></div></div>
+              <div class="how-setting-group"><span class="how-setting-label">TEMPLATE</span><div class="how-chips" id="howTemplateExamples"></div></div>
+              <div class="how-setting-group"><span class="how-setting-label">MOOD</span><div class="how-chips how-mood-chips"><span><i class="mood-swatch original"></i>Original</span><span class="is-selected"><i class="mood-swatch bw"></i>B&amp;W</span><span><i class="mood-swatch warm"></i>Warm</span></div></div>
             </div>
             <div class="how-step-copy"><h3>Set the look</h3><p>Pick 2 or 4 shots, a countdown, a frame and a mood.</p></div>
           </li>
           <li>
             <div class="how-visual how-camera-visual" aria-hidden="true">
-              <img class="how-camera-photo" data-how-camera-photo alt="" width="800" height="450" loading="lazy" decoding="async" />
+              <img class="how-camera-photo" data-how-camera-photo alt="" width="240" height="220" loading="lazy" decoding="async"/>
               <span class="how-live-pill"><i></i>LIVE</span><span class="how-countdown-number">3</span><span class="how-shot-pill">4 shots · 3s</span>
             </div>
             <div class="how-step-copy"><h3>Take your photos</h3><p>Allow camera access, then pose. The countdown takes it from there.</p></div>
           </li>
           <li>
             <div class="how-visual how-finished-visual" aria-hidden="true">
-              <div class="how-mini-strip"><img src="./assets/keepsake-illustrations.svg" alt="" width="240" height="776" loading="lazy" decoding="async"/></div>
+              <div class="how-mini-strip" id="howSampleStrip"></div>
               <div class="how-mini-actions"><span>Save Photo</span><span>Share Photo</span></div>
             </div>
             <div class="how-step-copy"><h3>Keep your strip</h3><p>Download your strip, or share it. Nothing is uploaded unless you choose to share.</p></div>
           </li>
         </ol>
+      </section>
+      <section class="featured-looks" aria-labelledby="featuredLooksTitle">
+        <h2 class="how-heading" id="featuredLooksTitle">Pick a look</h2>
+        <div class="featured-looks-grid" id="featuredLooks"></div>
+        <div class="how-start"><button type="button" class="welcome-cta" id="beginBoothAgain">Open the photo booth<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button></div>
       </section>
     </main>
     <footer class="home-footer">
@@ -82,11 +87,12 @@
       </nav>
     </footer>
   </div>
-  <section class="loading-screen hidden" id="loadingScreen" aria-hidden="true" role="status" aria-live="polite" aria-atomic="true" tabindex="-1">
+  <section class="loading-screen hidden" id="loadingScreen" aria-hidden="true" aria-label="Camera setup" tabindex="-1">
     <div class="loading-content" id="loadingContent">
       <div class="screen-brand brand-lockup"><img class="site-logo" src="/snappy-brand-mark.webp" alt="" width="32" height="32"/><span>Snappy Baby<span class="brand-period" aria-hidden="true">.</span></span></div>
-      <p class="loading-message" id="loadingStatus">Setting up your booth...</p>
-      <span class="loading-track" aria-hidden="true"><span></span></span>
+      <p class="loading-message" id="loadingStatus" role="status">Waiting for camera access…</p>
+      <p class="loading-hint" id="loadingHint">If your browser asks, choose Allow to use the photo booth.</p>
+      <button type="button" class="loading-action" id="cancelCameraSetup">Back to home</button>
     </div>
     <div class="loading-error hidden" id="loadingError">
       <div class="screen-brand brand-lockup"><img class="site-logo" src="/snappy-brand-mark.webp" alt="" width="32" height="32"/><span>Snappy Baby<span class="brand-period" aria-hidden="true">.</span></span></div>
@@ -97,7 +103,7 @@
   </section>
   <div class="app-shell hidden" id="boothApp" aria-hidden="true">
     <header class="topbar">
-      <a class="brand brand-lockup" href="/#welcomeTitle" aria-label="Snappy Baby home"><img class="site-logo" src="/snappy-brand-mark.webp" alt="" width="32" height="32"/><span>Snappy Baby<span class="brand-period" aria-hidden="true">.</span></span></a>
+      <a class="brand brand-lockup" href="#welcomeTitle" data-return-home aria-label="Snappy Baby home"><img class="site-logo" src="/snappy-brand-mark.webp" alt="" width="32" height="32"/><span>Snappy Baby<span class="brand-period" aria-hidden="true">.</span></span></a>
       <div class="top-right">
         <button class="icon-btn faq-button" id="faqButton" type="button" aria-label="Keyboard shortcuts and help" aria-controls="shortcutsPopover" aria-expanded="false" title="Keyboard shortcuts and help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.45 2.45 0 1 1 4.18 1.74c-1.1 1.1-1.78 1.42-1.78 3.01M12 17.5h.01"/></svg></button>
         <div class="shortcuts-popover" id="shortcutsPopover" role="dialog" aria-labelledby="shortcutsTitle" hidden>
@@ -168,9 +174,13 @@
           </div>
           <div class="camera-under"><div class="progress-row"><span class="progress-text" id="progressText">Ready when you are</span><span class="progress-track"><span class="progress-fill" id="progressFill"></span></span></div><div class="capture-row"><div class="capture-side"><b>3 sec</b>countdown</div><button class="shutter" id="shutter" aria-label="Start photo session"></button><div class="capture-side"><b>4 photos</b>2 sec apart</div></div><p class="status" id="status" aria-live="polite"></p></div>
         </div>
+        <div class="camera-recovery" id="cameraRecovery" hidden>
+          <p id="cameraRecoveryMessage" role="alert"></p>
+          <button class="secondary-btn" id="retryStudioCamera" type="button">Retry camera</button>
+        </div>
         <div class="camera-start-slot" id="cameraStartSlot"></div>
       </section>
-      <section class="settings" aria-label="Photo strip settings"></section>
+      <section class="settings" id="studioSettings" aria-label="Photo strip settings"></section>
     </main>
     <main class="personalize-screen" id="personalizeScreen" aria-labelledby="personalizeTitle" hidden>
       <h1 id="personalizeTitle" tabindex="-1">Personalize your print</h1>
@@ -230,12 +240,14 @@
   </div>
   <section class="print-theater" id="printTheater" aria-hidden="true" aria-labelledby="printTitle" hidden>
     <div class="print-theater-inner">
+      <header class="print-header">
+        <a class="screen-brand brand-lockup print-brand" href="#welcomeTitle" data-return-home aria-label="Snappy Baby home"><img class="site-logo" src="/snappy-brand-mark.webp" alt="" width="32" height="32"/><span>Snappy Baby<span class="brand-period" aria-hidden="true">.</span></span></a>
+      </header>
+      <div class="print-layout">
       <div class="print-title">
-        <div class="screen-brand brand-lockup print-brand"><img class="site-logo" src="/snappy-brand-mark.webp" alt="" width="32" height="32"/><span>Snappy Baby<span class="brand-period" aria-hidden="true">.</span></span></div>
-        <h1 id="printTitle">Your keepsake is ready.</h1>
+        <h1 id="printTitle" tabindex="-1">Your keepsake is ready.</h1>
         <p>Fresh from the booth.</p>
       </div>
-      <p class="print-status" id="printStatus" aria-live="polite" aria-atomic="true"></p>
       <div class="print-error-actions" id="printErrorActions" hidden>
         <button class="primary-btn" id="retryPrint" type="button">Try again</button>
         <button class="secondary-btn" id="retakeLastPhoto" type="button">Retake last photo</button>
@@ -245,6 +257,7 @@
           <div class="print-cap" aria-hidden="true"><span class="print-cap-slot"></span><span class="print-cap-light"></span></div>
           <div class="print-feed-window"><div class="print-paper"><img id="printStripImage" alt="Your completed photo strip" hidden /></div></div>
         </div>
+        <p class="print-status" id="printStatus" role="status"></p>
       </div>
       <div class="print-actions" id="printActions">
         <div class="print-action-row">
@@ -255,6 +268,7 @@
           <button class="print-customize" id="printCustomize" type="button" aria-label="Personalize your print">Personalize your print</button>
           <button class="print-take-another" id="printTakeAnother" type="button" aria-label="Take another set of photos">Take another</button>
         </div>
+      </div>
       </div>
     </div>
   </section>

@@ -140,10 +140,12 @@ export function printExportWidth(template: PrintTemplate, count: number, text: P
 }
 
 export function drawCover(ctx: CanvasRenderingContext2D, image: PrintPhoto, { x, y, w, h }: PhotoBox): void {
-  const scale = Math.max(w / image.width, h / image.height);
+  const sourceWidth = image instanceof HTMLImageElement ? image.naturalWidth : image.width;
+  const sourceHeight = image instanceof HTMLImageElement ? image.naturalHeight : image.height;
+  const scale = Math.max(w / sourceWidth, h / sourceHeight);
   const sourceW = w / scale;
   const sourceH = h / scale;
-  ctx.drawImage(image, (image.width - sourceW) / 2, (image.height - sourceH) / 2, sourceW, sourceH, x, y, w, h);
+  ctx.drawImage(image, (sourceWidth - sourceW) / 2, (sourceHeight - sourceH) / 2, sourceW, sourceH, x, y, w, h);
 }
 
 function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, radius: number): void {
