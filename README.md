@@ -1,58 +1,27 @@
 
 <p align="center">
-  <img width="457" height="115" alt="Screenshot 2026-12-13 193249" src="https://github.com/user-attachments/assets/79109c86-8180-43db-ab4d-ffdc1ec59e54" />
-
+  <a href="https://snappy-baby.vercel.app/">
+    <img width="457" height="115" alt="Snappy Baby" src="https://github.com/user-attachments/assets/79109c86-8180-43db-ab4d-ffdc1ec59e54" />
+  </a>
 </p>
 
 # 📸 Snappy Baby
 
-A modern Korean-style web photobooth built with Vite, TypeScript, HTML, and CSS.
+A Korean-inspired photo booth you can use right in your browser. Take a solo strip or squeeze in with friends, then customize your print.
 
-## ✨ Features
+**[Open the live photo booth →](https://snappy-baby.vercel.app/)**
 
-- 📷 Live camera preview
-- ❤️ Red lighting filter
-- 🖼️ Photo strip printing animation
-- 🎨 Korean photobooth inspired UI
-- 💾 Download photo strips
+Works on phones and computers with a camera. No account or installation needed.
 
-## 🛠️ Built With
+## How to use it
 
-- Vite
-- TypeScript
-- HTML5
-- CSS3
+1. Open the booth and allow camera access.
+2. Choose 2 or 4 shots, set your countdown and the time between shots, then pick a template and mood.
+3. Press **Start** and pose. You can retake an individual shot before finishing.
+4. Personalize your strip, watch it print on screen, then choose **Save Photo** or **Share Photo**.
 
-## 🚀 Getting Started
+Photos are processed in your browser. Snappy Baby does not upload them to a server. If you share a strip, your browser or device sends it to the destination you choose.
 
-1. Clone the repository and install dependencies
+Built with Vite, TypeScript, HTML, and CSS. Sample illustrations by [Open Doodles](https://www.opendoodles.com/about) (CC0).
 
-```bash
-git clone https://github.com/ranzxgit/Snappy-baby.git
-cd Snappy-baby
-npm install
-```
-
-2. Start the development server
-
-```bash
-npm run dev
-```
-
-Open the URL printed by Vite (usually `http://localhost:5173`).
-
-3. Build the static site
-
-```bash
-npm run build
-```
-
-To preview the production build locally:
-
-```bash
-npm run preview
-```
-
-## 📄 License
-
-MIT
+**License:** MIT
