@@ -20,21 +20,30 @@ Works on phones and computers with a camera. No account or installation needed.
 3. Press **Start** and pose. You can retake an individual shot before finishing.
 4. Personalize your strip, watch it print on screen, then choose **Save Photo** or **Share Photo**.
 
-## Sample strip
+## Program overview
 
-<a href="assets/readme-sample-strip.png">
-  <img src="assets/readme-sample-strip.png" width="145" alt="Soft Milk sample strip with four illustrated poses" />
-</a>
+Snappy Baby is a client-side TypeScript app built with Vite. It captures camera frames with the browser's MediaDevices API and uses Canvas 2D to compose the strip from the selected template, filter, and caption.
 
-The **Soft Milk** look pairs the Modern template with the Soft mood. Click the strip to view it at full size.
+```text
+Camera permission → Countdown → Capture 2 or 4 photos
+    → Customize and preview → Render PNG → Save or share
+
+src/main.ts           Session flow and interface
+src/camera.ts         Camera access and stream lifecycle
+src/filters.ts        Photo moods and filter definitions
+src/print-design.ts   Strip templates and canvas rendering
+src/strip.ts          PNG encoding and download helpers
+```
+
+The Done screen, Save, and Share use the same encoded PNG. A Web Worker handles encoding when supported, with a browser canvas fallback.
 
 ## Privacy
 
 Photos are processed in your browser. Snappy Baby does not upload them to a server. If you share a strip, your browser or device sends it to the destination you choose.
 
-## Built with
+## Quality checks
 
-Vite, TypeScript, HTML, and CSS. The Canvas API renders the preview and the downloadable PNG.
+GitHub Actions runs the production build and Playwright browser tests. The tests cover camera recovery, capture, retakes, and saving and sharing a strip.
 
 ## License and credits
 
