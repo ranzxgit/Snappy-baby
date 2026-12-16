@@ -9,7 +9,7 @@
 
 A Korean-inspired photo booth you can use right in your browser. Take a solo strip or squeeze in with friends, then customize your print.
 
-**[Open the live photo booth →](https://snappy-baby.vercel.app/)**
+**[Open the live photo booth here →](https://snappy-baby.vercel.app/)**
 
 Works on phones and computers with a camera. No account or installation needed.
 
