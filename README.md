@@ -5,7 +5,7 @@
   </a>
 </p>
 
-# 📸 Snappy Baby
+# 📸 Snappy Baby📷
 
 A Korean-inspired photo booth you can use right in your browser. Take a solo strip or squeeze in with friends, then customize your print.
 
