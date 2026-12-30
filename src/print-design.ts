@@ -23,7 +23,7 @@ type CaptionStyle = PrintFont & {
 export type PrintText = { caption: string; date: string; label: string; header: string };
 export type PrintTemplate = {
   id: string; name: string; groupStart?: string; frame: 'classic' | 'modern' | 'film';
-  layout: typeof baseLayout & { gridColumns?: number };
+  layout: typeof baseLayout & { gridColumns?: number; grid?: boolean };
   paper: string; border: string; ink: string; accent: string; caption: CaptionStyle;
   trim?: boolean; compactFooter?: boolean; footerDots?: boolean;
   artwork?: (ctx: CanvasRenderingContext2D, template: PrintTemplate, layout: StripGeometry) => void;
@@ -117,12 +117,16 @@ function geometry(template: PrintTemplate, count: number, requestedWidth: number
   const gap = Math.round(width * layout.gap);
   const footer = template.compactFooter && !caption && !date ? side : Math.round(width * layout.footer);
   const labelHeight = label && template.photoLabel ? Math.round(width * template.photoLabel.band) : 0;
-  const slotWidth = width - 2 * side;
+  const across = layout.grid && count === 4 ? 2 : 1;
+  const rows = count / across;
+  const slotWidth = Math.floor((width - 2 * side - (across - 1) * gap) / across);
   const slotHeight = Math.round(slotWidth / layout.photoRatio);
   const boxes = Array.from({ length: count }, (_, index) => ({
-    x: side, y: top + labelHeight + index * (slotHeight + gap + labelHeight), w: slotWidth, h: slotHeight,
+    x: side + index % across * (slotWidth + gap),
+    y: top + labelHeight + Math.floor(index / across) * (slotHeight + gap + labelHeight),
+    w: slotWidth, h: slotHeight,
   }));
-  const photoBottom = top + count * (slotHeight + labelHeight) + Math.max(0, count - 1) * gap;
+  const photoBottom = top + rows * (slotHeight + labelHeight) + Math.max(0, rows - 1) * gap;
   const desiredHeight = photoBottom + footer;
   const height = cell ? Math.round(desiredHeight / cell) * cell : desiredHeight;
   return { boxes, width, height, top, photoBottom, footer: height - photoBottom, labelHeight, cell, radius: width * layout.slotCorner };
@@ -303,7 +307,8 @@ function drawCheckerRing(ctx: CanvasRenderingContext2D, template: PrintTemplate,
 function drawMagazineRules(ctx: CanvasRenderingContext2D, template: PrintTemplate, { width, boxes }: StripGeometry): void {
   const rules = new Path2D();
   for (let i = 1; i < boxes.length; i++) {
-    const previous = boxes[i - 1], box = boxes[i];
+    const box = boxes[i], previous = boxes[i - (template.layout.grid ? 2 : 1)];
+    if (!previous) continue;
     const y = (previous.y + previous.h + box.y) / 2;
     rules.moveTo(box.x, y);
     rules.lineTo(box.x + box.w, y);
@@ -321,7 +326,7 @@ let cachedFramePixels = 0;
 
 function frameLayer(template: PrintTemplate, layout: StripGeometry, showDots: boolean): HTMLCanvasElement {
   const { width, height, boxes, labelHeight, radius } = layout;
-  const key = `${template.id}:${width}:${height}:${boxes.length}:${labelHeight}:${showDots}`;
+  const key = JSON.stringify([template.id, template.paper, template.ink, template.border, template.accent, width, height, boxes, labelHeight, showDots]);
   const cached = frameLayers.get(key);
   if (cached) {
     frameLayers.delete(key);

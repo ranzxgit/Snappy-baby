@@ -135,10 +135,14 @@ test('a featured look works through cancel, retake, save, share and camera resta
   await page.locator('#settingsFocus').click();
   await page.locator('.countdown-options label').filter({ hasText: 'Off' }).click();
   await page.locator('label').filter({ has: page.locator('[name=setupPhotoCount][value="2"]') }).click();
-  await page.locator('label').filter({ has: page.locator('[name=setupShotInterval][value="1"]') }).click();
+  await page.locator('label').filter({ has: page.locator('[name=setupShotInterval][value="2"]') }).click();
   await page.locator('#settingsFocus').click();
   await page.locator('#shutter').click();
+  const betweenShots = page.locator('#countdown.show .countdown-number');
+  await expect(betweenShots).toHaveText('2');
+  await expect(betweenShots).toHaveText('1');
   await expect(page.locator('#personalizeScreen')).toBeVisible();
+  await expect(betweenShots).toHaveCount(0);
   await page.locator('#previewShotDots [data-retake="0"]').click();
   await expect(page.locator('#personalizeStatus')).toHaveText('Photo 1 replaced.');
   await page.locator('#personalizeDone').click();
@@ -172,4 +176,63 @@ test('a featured look works through cancel, retake, save, share and camera resta
   await expect(page.locator('input[name=setupPhotoCount][value="4"]')).toBeChecked();
   await expect(page.locator('#studioTemplateValue')).toHaveText('Midnight');
   expect(errors).toEqual([]);
+});
+
+test('Customize panel updates the live grid, filter, color and date and resets', async ({ page }) => {
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/');
+  await page.locator('#beginBooth').click();
+  await expectLiveCamera(page);
+  const panel = page.locator('#studioSettings');
+  await expect(panel.locator('#filterSamples button:visible')).toHaveCount(4);
+  await panel.locator('#studioLayout label').filter({hasText:'Grid'}).click();
+  await panel.getByText('1:1', {exact:true}).click();
+  const boxes = page.locator('#studioSlotButtons button');
+  await expect.poll(() => boxes.evaluateAll(slots => {
+    const [first,second] = slots.map(slot => slot.getBoundingClientRect());
+    return second.x > first.x && Math.abs(first.width-first.height) < 1;
+  })).toBe(true);
+  await panel.getByRole('button',{name:'Pink frame'}).click();
+  await expect.poll(() => page.locator('#studioStripCanvas').evaluate((c: HTMLCanvasElement) =>
+    [...c.getContext('2d')!.getImageData(10,50,1,1).data])).toEqual([255,180,206,255]);
+  await panel.getByRole('button',{name:'B&W'}).click();
+  await expect(page.locator('#studioMoodValue')).toHaveText('B&W');
+  await panel.getByRole('switch').click();
+  await expect(page.locator('#showDate')).toBeChecked();
+  await panel.getByText('Reset').click();
+  await expect(panel.getByRole('switch')).not.toBeChecked();
+  await expect(panel.locator('input[value="4"]')).toBeChecked();
+  await expect(panel.locator('input[value="Print"]')).toBeChecked();
+  await expect(page.locator('#studioMoodValue')).toHaveText('Original');
+  await page.setViewportSize({width:390,height:800});
+  await page.locator('#settingsFocus').click();
+  await expect(panel).toBeVisible();
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test('a four-shot grid keeps its frame color in the finished PNG', async ({page}) => {
+  await page.goto('/');
+  await page.locator('#beginBooth').click();
+  await expectLiveCamera(page);
+  const panel = page.locator('#studioSettings');
+  await panel.locator('#studioLayout label').filter({hasText:'Grid'}).click();
+  await panel.getByText('1:1', {exact:true}).click();
+  await panel.getByRole('button',{name:'Mint frame'}).click();
+  await panel.locator('.countdown-options label').filter({hasText:'Off'}).click();
+  await panel.locator('.setup-radio-options label').filter({hasText:'1s'}).click();
+  await page.locator('#shutter').click();
+  await page.locator('#personalizeDone').click();
+  const result = page.locator('#printStripImage');
+  await expect(result).toBeVisible();
+  const png = await result.evaluate((img: HTMLImageElement) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(img,0,0);
+    return {width:canvas.width,height:canvas.height,center:[...ctx.getImageData(canvas.width/2,200,1,1).data]};
+  });
+  expect(png.width).toBe(1120);
+  expect(png.height).toBeLessThan(1600);
+  expect(png.center).toEqual([165,228,197,255]);
 });
